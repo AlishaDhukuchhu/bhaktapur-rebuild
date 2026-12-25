@@ -23,7 +23,7 @@ export const App: React.FC = () => {
   const showWorldCanvas = screen === 'welcome' || screen === 'tutorial' || screen === 'world';
 
   return (
-    <main style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <main style={{ width: '100vw', height: '100dvh', position: 'relative', overflow: 'hidden' }}>
       {screen === 'loading' && <LoadingScreen />}
 
       {showWorldCanvas && <BhaktapurWorld interactive={screen === 'world'} />}

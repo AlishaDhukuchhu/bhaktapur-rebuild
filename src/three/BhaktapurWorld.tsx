@@ -53,6 +53,11 @@ export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactiv
     origX: 0,
     origY: 0,
   });
+  const pinchRef = useRef<{ active: boolean; startDist: number; startZoom: number }>({
+    active: false,
+    startDist: 0,
+    startZoom: 1.12,
+  });
 
   // Smoothly pan & zoom when Ward 1–8 tabs are clicked
   useEffect(() => {
@@ -111,6 +116,33 @@ export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactiv
     dragRef.current.active = false;
   };
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!interactive || e.touches.length !== 2) return;
+    dragRef.current.active = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchRef.current = {
+      active: true,
+      startDist: Math.hypot(dx, dy),
+      startZoom: zoom,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!pinchRef.current.active || e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (pinchRef.current.startDist > 0) {
+      const ratio = dist / pinchRef.current.startDist;
+      setZoom(Math.max(1.0, Math.min(2.35, pinchRef.current.startZoom * ratio)));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchRef.current.active = false;
+  };
+
   return (
     <div
       onWheel={handleWheel}
@@ -118,6 +150,9 @@ export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactiv
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       style={{
         position: 'fixed',
         inset: 0,
@@ -137,15 +172,15 @@ export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactiv
           alignItems: 'center',
           justifyContent: 'center',
           transform: `translate(${pan.x}%, ${pan.y}%) scale(${zoom})`,
-          transition: dragRef.current.active ? 'none' : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: dragRef.current.active || pinchRef.current.active ? 'none' : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)',
           transformOrigin: 'center center',
         }}
       >
         <div
           style={{
             position: 'relative',
-            width: 'max(100vw, 177.78vh)',
-            height: 'max(100vh, 56.25vw)',
+            width: 'max(100vw, 177.78dvh)',
+            height: 'max(100dvh, 56.25vw)',
             flexShrink: 0,
           }}
         >

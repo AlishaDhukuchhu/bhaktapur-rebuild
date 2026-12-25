@@ -36,6 +36,7 @@ body,
 #root {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg-deep);
   color: var(--cream);
@@ -324,13 +325,13 @@ body,
 
 .hud-top {
   position: fixed;
-  top: 14px;
-  left: 14px;
-  right: 14px;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   z-index: 25;
   pointer-events: none;
 }
@@ -341,25 +342,217 @@ body,
 
 .tray-container {
   position: fixed;
-  bottom: 16px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(920px, calc(100vw - 24px));
+  width: min(940px, calc(100vw - 24px));
   z-index: 26;
 }
 
-@media (max-width: 720px) {
+/* World HUD responsive containers */
+.world-top-hud {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: min(840px, calc(100vw - 16px));
+  pointer-events: none;
+}
+
+.ward-strip {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 2px 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ward-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.world-right-dock {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 27;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.elder-quest-card {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  z-index: 29;
+  width: min(340px, calc(100vw - 32px));
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.world-bottom-dock {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  max-width: calc(100vw - 16px);
+}
+
+/* Split screen (CompletionScreen & HeritageGallery) */
+.split-screen-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.split-stage-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+
+.split-info-pane {
+  overflow-y: auto;
+  min-height: 0;
+  border-left: 1px solid rgba(229, 179, 82, 0.25);
+}
+
+/* Reconstruction tray grid -> swipeable horizontal strip on mobile */
+.reconstruct-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+}
+
+.reconstruct-part-card {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: 13px;
+  touch-action: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+/* Tablet & smaller laptops (<= 1024px) */
+@media (max-width: 1024px) {
+  .elder-quest-card {
+    bottom: max(84px, calc(74px + env(safe-area-inset-bottom)));
+    left: max(12px, env(safe-area-inset-left));
+    width: min(310px, calc(100vw - 74px));
+  }
+}
+
+/* Small tablets & phones (<= 860px) */
+@media (max-width: 860px) {
+  .split-screen-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(250px, 42dvh) 1fr;
+    overflow-y: auto;
+  }
+  .split-stage-pane {
+    min-height: 250px;
+    height: 42dvh;
+  }
+  .split-info-pane {
+    border-left: none;
+    border-top: 1px solid rgba(229, 179, 82, 0.25);
+    overflow-y: visible;
+  }
+}
+
+/* Mobile phones (<= 680px) */
+@media (max-width: 680px) {
   .hud-top {
-    top: 10px;
-    left: 10px;
-    right: 10px;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     flex-wrap: wrap;
+    gap: 6px;
   }
   .hide-mobile {
     display: none !important;
   }
   .tray-container {
-    bottom: 10px;
-    width: calc(100vw - 16px);
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 14px);
+  }
+  .circle-wood-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .world-right-dock {
+    right: max(8px, env(safe-area-inset-right));
+    top: auto;
+    bottom: max(82px, calc(72px + env(safe-area-inset-bottom)));
+    transform: none;
+    gap: 7px;
+  }
+  .elder-quest-card {
+    bottom: max(82px, calc(72px + env(safe-area-inset-bottom)));
+    left: max(8px, env(safe-area-inset-left));
+    width: calc(100vw - 64px);
+    padding: 9px 11px;
+    gap: 9px;
+  }
+  .dock-item {
+    min-width: 56px;
+    padding: 5px 7px;
+    font-size: 0.68rem;
+  }
+  .reconstruct-tray-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+  .reconstruct-part-card {
+    flex: 0 0 138px;
+    scroll-snap-align: start;
+    padding: 8px 10px;
+  }
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .btn-secondary {
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+}
+
+/* Landscape short phones (height <= 500px) */
+@media (max-height: 500px) {
+  .elder-quest-card {
+    display: none;
+  }
+  .world-right-dock {
+    gap: 5px;
+    top: 54%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+  .circle-wood-btn {
+    width: 34px;
+    height: 34px;
   }
 }

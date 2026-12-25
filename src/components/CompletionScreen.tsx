@@ -33,18 +33,16 @@ export const CompletionScreen: React.FC = () => {
 
   return (
     <div
+      className="split-screen-layout"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 35,
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
         background: '#1a100c',
-        overflowY: 'auto',
       }}
     >
       {/* Left: Interactive 3D Before / After Showcase */}
-      <div style={{ position: 'relative', minHeight: '340px', height: '100%' }}>
+      <div className="split-stage-pane">
         <ReconstructionStage
           monument={monument}
           placedPartIds={monument.parts.map((p) => p.id)}
@@ -108,14 +106,12 @@ export const CompletionScreen: React.FC = () => {
 
       {/* Right: Rewards & Authentic Historical Information */}
       <div
-        className="newari-pattern"
+        className="newari-pattern split-info-pane"
         style={{
-          padding: 'clamp(22px, 4vw, 38px)',
-          overflowY: 'auto',
-          borderLeft: '1px solid rgba(229, 179, 82, 0.25)',
+          padding: 'clamp(18px, 3.5vw, 36px)',
           display: 'flex',
           flexDirection: 'column',
-          gap: '18px',
+          gap: '16px',
         }}
       >
         <div>

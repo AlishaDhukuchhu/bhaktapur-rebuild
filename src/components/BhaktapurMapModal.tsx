@@ -105,15 +105,23 @@ export const BhaktapurMapModal: React.FC<BhaktapurMapModalProps> = ({ onClose })
           </button>
         </div>
 
-        {/* Panoramic Wards 1–8 Map */}
+        {/* Panoramic Wards 1–8 Map (horizontally scrollable on small phones so pins stay crisp) */}
+        <div
+          style={{
+            width: '100%',
+            overflowX: 'auto',
+            borderRadius: '16px',
+            border: '2px solid #d4a14a',
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
         <div
           style={{
             position: 'relative',
             width: '100%',
+            minWidth: '640px',
             aspectRatio: '16 / 9',
-            borderRadius: '16px',
             overflow: 'hidden',
-            border: '2px solid #d4a14a',
           }}
         >
           <img
@@ -236,6 +244,7 @@ export const BhaktapurMapModal: React.FC<BhaktapurMapModalProps> = ({ onClose })
               </div>
             );
           })}
+        </div>
         </div>
       </div>
     </div>

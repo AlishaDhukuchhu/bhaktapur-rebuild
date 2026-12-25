@@ -89,22 +89,8 @@ export const WorldHud: React.FC = () => {
 
   return (
     <>
-      {/* TOP-CENTER: Reference-style Carved Wood Resource Bar + District Tabs */}
-      <div
-        style={{
-          position: 'fixed',
-          top: '12px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 28,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '8px',
-          width: 'min(760px, calc(100vw - 24px))',
-          pointerEvents: 'none',
-        }}
-      >
+      {/* TOP-CENTER: Reference-style Carved Wood Resource Bar + Scrollable Ward Tabs */}
+      <div className="world-top-hud">
         {/* Row 1: Level, Citizen/Parts Progress, Gold Points, Stars, Settings */}
         <div
           className="wood-panel"
@@ -112,11 +98,13 @@ export const WorldHud: React.FC = () => {
             pointerEvents: 'auto',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
-            padding: '6px 12px',
+            gap: '8px',
+            padding: '5px 10px',
             borderRadius: '999px',
-            flexWrap: 'wrap',
+            flexWrap: 'nowrap',
             justifyContent: 'center',
+            maxWidth: '100%',
+            overflowX: 'auto',
           }}
         >
           {/* Golden Level Medallion */}
@@ -245,17 +233,8 @@ export const WorldHud: React.FC = () => {
           </button>
         </div>
 
-        {/* Row 2: Sun Time Pill + Audio Mute + Bhaktapur District Camera Tabs */}
-        <div
-          style={{
-            pointerEvents: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-          }}
-        >
+        {/* Row 2: Sun Time Pill + Audio Mute + Scrollable Ward 1-8 Camera Tabs */}
+        <div className="ward-strip">
           <div
             className="wood-pill hide-mobile"
             style={{
@@ -314,6 +293,8 @@ export const WorldHud: React.FC = () => {
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   boxShadow: '0 4px 12px rgba(0,0,0,0.32)',
                 }}
               >
@@ -326,21 +307,7 @@ export const WorldHud: React.FC = () => {
 
       {/* BOTTOM-LEFT: Clean Parchment Dialogue / Quest Box with Hand-Painted Newari Elder Portrait */}
       {!questDismissed && (
-        <div
-          className="parchment-card animate-fade-in"
-          style={{
-            position: 'fixed',
-            bottom: '18px',
-            left: '16px',
-            zIndex: 29,
-            width: 'min(340px, calc(100vw - 32px))',
-            borderRadius: '16px',
-            padding: '12px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
+        <div className="parchment-card elder-quest-card animate-fade-in">
           {/* Hand-Painted Newari Elder Master Craftsman Portrait */}
           <img
             src="./sprites/elder_portrait.jpg"
@@ -407,18 +374,7 @@ export const WorldHud: React.FC = () => {
       )}
 
       {/* RIGHT SIDE: Vertical Floating Circular Wood-and-Gold Utility Dock */}
-      <div
-        style={{
-          position: 'fixed',
-          right: '16px',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          zIndex: 27,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-        }}
-      >
+      <div className="world-right-dock">
         <button
           className="circle-wood-btn"
           onClick={() => focusDistrict('overview')}
@@ -470,15 +426,7 @@ export const WorldHud: React.FC = () => {
       </div>
 
       {/* BOTTOM-CENTER: Reference-style Compact Wooden Action Dock */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: '16px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 28,
-        }}
-      >
+      <div className="world-bottom-dock">
         <div
           className="wood-panel"
           style={{

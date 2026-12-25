@@ -302,13 +302,7 @@ export const ReconstructionScreen: React.FC = () => {
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: '9px',
-              }}
-            >
+            <div className="reconstruct-tray-grid">
               {monument.parts.map((part) => {
                 const isPlaced = prog.placedPartIds.includes(part.id);
                 const isSelected = selectedPartId === part.id;
@@ -317,6 +311,7 @@ export const ReconstructionScreen: React.FC = () => {
                 return (
                   <div
                     key={part.id}
+                    className="reconstruct-part-card"
                     onClick={() => {
                       if (!isPlaced) {
                         selectPart(isSelected ? null : part.id);
@@ -329,9 +324,6 @@ export const ReconstructionScreen: React.FC = () => {
                       setDragPos({ x: e.clientX, y: e.clientY });
                     }}
                     style={{
-                      position: 'relative',
-                      padding: '10px 12px',
-                      borderRadius: '13px',
                       border: isPlaced
                         ? '1px solid rgba(76, 175, 114, 0.45)'
                         : isHinted
@@ -346,8 +338,6 @@ export const ReconstructionScreen: React.FC = () => {
                         : 'rgba(48, 28, 19, 0.84)',
                       opacity: isPlaced ? 0.55 : 1,
                       cursor: isPlaced ? 'default' : 'grab',
-                      transition: 'transform 0.14s ease, border-color 0.14s ease, background 0.14s ease',
-                      touchAction: 'none',
                     }}
                   >
                     <div

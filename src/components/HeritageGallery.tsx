@@ -65,17 +65,9 @@ export const HeritageGallery: React.FC = () => {
       </div>
 
       {/* Main Split Content */}
-      <div
-        style={{
-          flex: 1,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          minHeight: 0,
-          overflowY: 'auto',
-        }}
-      >
+      <div className="split-screen-layout" style={{ flex: 1 }}>
         {/* Left: 3D Interactive Inspector */}
-        <div style={{ position: 'relative', minHeight: '340px', height: '100%' }}>
+        <div className="split-stage-pane">
           <ReconstructionStage
             monument={monument}
             placedPartIds={prog.completed ? monument.parts.map((p) => p.id) : prog.placedPartIds}
@@ -141,14 +133,12 @@ export const HeritageGallery: React.FC = () => {
 
         {/* Right: Monument Selector & Heritage Dossier */}
         <div
-          className="newari-pattern"
+          className="newari-pattern split-info-pane"
           style={{
-            padding: '20px',
-            overflowY: 'auto',
-            borderLeft: '1px solid rgba(229, 179, 82, 0.22)',
+            padding: 'clamp(14px, 2.5vw, 22px)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px',
+            gap: '14px',
           }}
         >
           {/* Monument Selector Pills */}
