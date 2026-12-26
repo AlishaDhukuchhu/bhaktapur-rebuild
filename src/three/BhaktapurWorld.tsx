@@ -1,31 +1,39 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Lock, CheckCircle2, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Billboard, Edges, Html, OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { MONUMENTS, MONUMENT_ORDER } from '../data/monuments';
 import { MonumentId } from '../types/game';
 import { useGameStore } from '../store/gameStore';
+import { NewariTownspeople } from './NewariTownspeople';
+import { getIsometricPlazaTextures, loadIsometricSprite } from './isometricSprites';
 
 export interface WardPin {
   id: 'ward1' | 'ward2' | 'ward3' | 'ward4' | 'ward5' | 'ward6' | 'ward7' | 'ward8';
   label: { en: string; ne: string };
   shortLabel: { en: string; ne: string };
+  /** 3D world position (x, z) for camera flight & floating 3D ward label */
+  worldPos: [number, number, number];
+  /** 2D percentage coordinates for BhaktapurMapModal */
   x: number;
   y: number;
   zoom: number;
 }
 
-/** Authentic West-to-East Bhaktapur Wards 1–8 mapped onto /sprites/bhaktapur_wards_map.jpg */
+/** Authentic West-to-East Bhaktapur Wards 1–8 in 3D World Space & Map Modal */
 export const BHAKTAPUR_WARDS: WardPin[] = [
-  { id: 'ward1', label: { en: 'Ward 1: Dudhpati', ne: 'वडा १: दूधपाटी' }, shortLabel: { en: 'W1 Dudhpati', ne: 'वडा १' }, x: 15, y: 63, zoom: 1.65 },
-  { id: 'ward2', label: { en: 'Ward 2: Byasi', ne: 'वडा २: ब्यासी' }, shortLabel: { en: 'W2 Byasi', ne: 'वडा २' }, x: 17, y: 22, zoom: 1.65 },
-  { id: 'ward3', label: { en: 'Ward 3: Durbar Sq.', ne: 'वडा ३: दरबार क्षेत्र' }, shortLabel: { en: 'W3 Durbar', ne: 'वडा ३' }, x: 34, y: 39, zoom: 1.7 },
-  { id: 'ward4', label: { en: 'Ward 4: Pottery Sq.', ne: 'वडा ४: कुमाले टोल' }, shortLabel: { en: 'W4 Pottery', ne: 'वडा ४' }, x: 34, y: 82, zoom: 1.75 },
-  { id: 'ward5', label: { en: 'Ward 5: Taumadhi Sq.', ne: 'वडा ५: तौमढी चोक' }, shortLabel: { en: 'W5 Taumadhi', ne: 'वडा ५' }, x: 54, y: 52, zoom: 1.65 },
-  { id: 'ward6', label: { en: 'Ward 6: Inacho', ne: 'वडा ६: इनाचो' }, shortLabel: { en: 'W6 Inacho', ne: 'वडा ६' }, x: 68, y: 34, zoom: 1.65 },
-  { id: 'ward7', label: { en: 'Ward 7: Dattatraya Sq.', ne: 'वडा ७: दत्तात्रेय चोक' }, shortLabel: { en: 'W7 Dattatraya', ne: 'वडा ७' }, x: 79, y: 60, zoom: 1.75 },
-  { id: 'ward8', label: { en: 'Ward 8: Chyamasingh', ne: 'वडा ८: च्यामासिंह' }, shortLabel: { en: 'W8 Chyamasingh', ne: 'वडा ८' }, x: 89, y: 74, zoom: 1.7 },
+  { id: 'ward1', label: { en: 'Ward 1: Dudhpati', ne: 'वडा १: दूधपाटी' }, shortLabel: { en: 'W1 Dudhpati', ne: 'वडा १' }, worldPos: [-26, 0, 4], x: 15, y: 63, zoom: 34 },
+  { id: 'ward2', label: { en: 'Ward 2: Byasi', ne: 'वडा २: ब्यासी' }, shortLabel: { en: 'W2 Byasi', ne: 'वडा २' }, worldPos: [-21, 0, -12], x: 17, y: 22, zoom: 34 },
+  { id: 'ward3', label: { en: 'Ward 3: Durbar Sq.', ne: 'वडा ३: दरबार क्षेत्र' }, shortLabel: { en: 'W3 Durbar', ne: 'वडा ३' }, worldPos: [-14, 0, -5], x: 34, y: 39, zoom: 36 },
+  { id: 'ward4', label: { en: 'Ward 4: Pottery Sq.', ne: 'वडा ४: कुमाले टोल' }, shortLabel: { en: 'W4 Pottery', ne: 'वडा ४' }, worldPos: [-9.5, 0, 9.5], x: 34, y: 82, zoom: 38 },
+  { id: 'ward5', label: { en: 'Ward 5: Taumadhi Sq.', ne: 'वडा ५: तौमढी चोक' }, shortLabel: { en: 'W5 Taumadhi', ne: 'वडा ५' }, worldPos: [1, 0, -3], x: 54, y: 52, zoom: 36 },
+  { id: 'ward6', label: { en: 'Ward 6: Inacho', ne: 'वडा ६: इनाचो' }, shortLabel: { en: 'W6 Inacho', ne: 'वडा ६' }, worldPos: [11, 0, -4], x: 68, y: 34, zoom: 34 },
+  { id: 'ward7', label: { en: 'Ward 7: Dattatraya Sq.', ne: 'वडा ७: दत्तात्रेय चोक' }, shortLabel: { en: 'W7 Dattatraya', ne: 'वडा ७' }, worldPos: [18, 0, -1], x: 79, y: 60, zoom: 38 },
+  { id: 'ward8', label: { en: 'Ward 8: Chyamasingh', ne: 'वडा ८: च्यामासिंह' }, shortLabel: { en: 'W8 Chyamasingh', ne: 'वडा ८' }, worldPos: [26, 0, 5], x: 89, y: 74, zoom: 34 },
 ];
 
-/** Pinpoint (x%, y%) coordinates of each monument on /sprites/bhaktapur_wards_map.jpg */
+/** 2D percentage coordinates for BhaktapurMapModal */
 export const MAP_LANDMARK_COORDS: Record<MonumentId, { x: number; y: number }> = {
   nyatapola: { x: 51.5, y: 25 },
   bhairavnath: { x: 57.5, y: 39.5 },
@@ -35,310 +43,564 @@ export const MAP_LANDMARK_COORDS: Record<MonumentId, { x: number; y: number }> =
   pottery_square: { x: 34, y: 72 },
 };
 
-export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactive = true }) => {
+/** 3D World positions & hand-painted sprite dimensions for all 6 Bhaktapur monuments */
+const MONUMENT_WORLD_PLACEMENT: Record<
+  MonumentId,
+  { pos: [number, number, number]; width: number; height: number; sprite: string }
+> = {
+  nyatapola: { pos: [-1.5, 0, -5.5], width: 8.6, height: 8.6, sprite: './sprites/nyatapola.jpg' },
+  bhairavnath: { pos: [5.5, 0, -2.5], width: 7.4, height: 6.4, sprite: './sprites/bhairavnath.jpg' },
+  palace55: { pos: [-16.5, 0, -7.2], width: 8.8, height: 6.8, sprite: './sprites/palace55.jpg' },
+  golden_gate: { pos: [-10.5, 0, -5.2], width: 5.6, height: 5.4, sprite: './sprites/golden_gate.jpg' },
+  dattatreya: { pos: [18, 0, -2.2], width: 7.4, height: 7.4, sprite: './sprites/dattatreya.jpg' },
+  pottery_square: { pos: [-9.5, 0, 9.5], width: 8.4, height: 6.4, sprite: './sprites/pottery_square.jpg' },
+};
+
+/** Hand-painted 2.5D Isometric Monument standing in 3D space with real 3D bamboo scaffolding & shadow */
+const Illustrated3DMonument: React.FC<{
+  id: MonumentId;
+  interactive: boolean;
+}> = ({ id, interactive }) => {
+  const placement = MONUMENT_WORLD_PLACEMENT[id];
+  const monument = MONUMENTS[id];
   const language = useGameStore((s) => s.language);
   const unlockedMonuments = useGameStore((s) => s.unlockedMonuments);
   const progress = useGameStore((s) => s.progress);
-  const activeDistrict = useGameStore((s) => s.activeDistrict);
-  const cameraDistanceGoal = useGameStore((s) => s.cameraDistanceGoal);
   const openMonument = useGameStore((s) => s.openMonument);
-  const focusDistrict = useGameStore((s) => s.focusDistrict);
 
-  const [zoom, setZoom] = useState(1.12);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
-    active: false,
-    startX: 0,
-    startY: 0,
-    origX: 0,
-    origY: 0,
-  });
-  const pinchRef = useRef<{ active: boolean; startDist: number; startZoom: number }>({
-    active: false,
-    startDist: 0,
-    startZoom: 1.12,
-  });
+  const [tex, setTex] = useState<THREE.CanvasTexture | null>(null);
+  const [hovered, setHovered] = useState(false);
 
-  // Smoothly pan & zoom when Ward 1–8 tabs are clicked
+  const prog = progress[id];
+  const isUnlocked = unlockedMonuments.includes(id);
+  const isCompleted = prog.completed;
+
   useEffect(() => {
-    if (activeDistrict === 'overview') {
-      setZoom(1.06);
-      setPan({ x: 0, y: 0 });
-      return;
-    }
-    const ward = BHAKTAPUR_WARDS.find((w) => w.id === activeDistrict);
-    if (!ward) return;
-    setZoom(ward.zoom);
-    const maxShiftX = (ward.zoom - 1) * 48;
-    const maxShiftY = (ward.zoom - 1) * 44;
-    const tx = Math.max(-maxShiftX, Math.min(maxShiftX, (50 - ward.x) * (ward.zoom * 0.68)));
-    const ty = Math.max(-maxShiftY, Math.min(maxShiftY, (50 - ward.y) * (ward.zoom * 0.62)));
-    setPan({ x: tx, y: ty });
-  }, [activeDistrict]);
-
-  // Respond to +/- zoom buttons in WorldHud
-  useEffect(() => {
-    if (cameraDistanceGoal == null) return;
-    const nextZoom = Math.max(1.0, Math.min(2.3, 2.5 - cameraDistanceGoal * 0.045));
-    setZoom(nextZoom);
-  }, [cameraDistanceGoal]);
-
-  const handleWheel = (e: React.WheelEvent) => {
-    if (!interactive) return;
-    e.preventDefault();
-    setZoom((z) => Math.max(1.0, Math.min(2.35, z - e.deltaY * 0.0012)));
-  };
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (!interactive) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: pan.x,
-      origY: pan.y,
+    let mounted = true;
+    loadIsometricSprite(placement.sprite)
+      .then((t) => {
+        if (mounted) setTex(t);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
     };
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.active) return;
-    const dx = ((e.clientX - dragRef.current.startX) / window.innerWidth) * 100;
-    const dy = ((e.clientY - dragRef.current.startY) / window.innerHeight) * 100;
-    const limit = Math.max(16, (zoom - 1) * 56);
-    setPan({
-      x: Math.max(-limit, Math.min(limit, dragRef.current.origX + dx)),
-      y: Math.max(-limit, Math.min(limit, dragRef.current.origY + dy)),
-    });
-  };
-
-  const handlePointerUp = () => {
-    dragRef.current.active = false;
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!interactive || e.touches.length !== 2) return;
-    dragRef.current.active = false;
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    pinchRef.current = {
-      active: true,
-      startDist: Math.hypot(dx, dy),
-      startZoom: zoom,
-    };
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!pinchRef.current.active || e.touches.length !== 2) return;
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.hypot(dx, dy);
-    if (pinchRef.current.startDist > 0) {
-      const ratio = dist / pinchRef.current.startDist;
-      setZoom(Math.max(1.0, Math.min(2.35, pinchRef.current.startZoom * ratio)));
-    }
-  };
-
-  const handleTouchEnd = () => {
-    pinchRef.current.active = false;
-  };
+  }, [placement.sprite]);
 
   return (
-    <div
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1,
-        overflow: 'hidden',
-        background: '#738e49',
-        cursor: interactive ? 'grab' : 'default',
-        touchAction: 'none',
-      }}
-    >
-      {/* Ultra-Wide 21:9 Panoramic Viewport over Hand-Painted Bhaktapur Wards 1–8 */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transform: `translate(${pan.x}%, ${pan.y}%) scale(${zoom})`,
-          transition: dragRef.current.active || pinchRef.current.active ? 'none' : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)',
-          transformOrigin: 'center center',
-        }}
-      >
-        <div
-          style={{
-            position: 'relative',
-            width: 'max(100vw, 177.78dvh)',
-            height: 'max(100dvh, 56.25vw)',
-            flexShrink: 0,
-          }}
-        >
-          <img
-            src="./sprites/bhaktapur_wards_map.jpg"
-            alt="Bhaktapur Wards 1 to 8 Isometric Panorama"
-            draggable={false}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-              filter: 'contrast(1.03) saturate(1.06)',
+    <group position={placement.pos}>
+      {/* Soft grounded 3D shadow pad */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <circleGeometry args={[placement.width * 0.42, 24]} />
+        <meshBasicMaterial
+          color={isCompleted ? '#3d2a16' : '#2a1c12'}
+          transparent
+          opacity={hovered ? 0.42 : 0.28}
+        />
+      </mesh>
+
+      {/* Hand-painted Isometric Monument Cutout facing the 3D camera */}
+      {tex && (
+        <Billboard follow lockX={false} lockY={false} lockZ={false} position={[0, placement.height * 0.44, 0]}>
+          <mesh
+            onClick={(e) => {
+              if (!interactive || !isUnlocked) return;
+              e.stopPropagation();
+              openMonument(id);
             }}
-          />
+            onPointerOver={(e) => {
+              if (!interactive || !isUnlocked) return;
+              e.stopPropagation();
+              setHovered(true);
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              setHovered(false);
+              document.body.style.cursor = 'auto';
+            }}
+          >
+            <planeGeometry args={[placement.width, placement.height]} />
+            <meshBasicMaterial
+              map={tex}
+              transparent
+              alphaTest={0.05}
+              color={isCompleted ? '#ffffff' : isUnlocked ? (hovered ? '#fff7e0' : '#e8dcc8') : '#b5a899'}
+            />
+          </mesh>
+        </Billboard>
+      )}
 
-          {/* Clean Ward 1–8 Geographic Labels */}
-          {interactive &&
-            BHAKTAPUR_WARDS.map((ward) => {
-              const isSelected = activeDistrict === ward.id;
-              return (
-                <button
-                  key={ward.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    focusDistrict(ward.id);
-                  }}
-                  style={{
-                    position: 'absolute',
-                    left: `${ward.x}%`,
-                    top: `${ward.y}%`,
-                    transform: 'translate(-50%, -50%)',
-                    zIndex: 5,
-                    padding: '3px 9px',
-                    borderRadius: '999px',
-                    border: isSelected
-                      ? '1.5px solid #ffd166'
-                      : '1px solid rgba(110, 69, 34, 0.65)',
-                    background: isSelected
-                      ? 'rgba(77, 38, 18, 0.92)'
-                      : 'rgba(250, 240, 218, 0.86)',
-                    color: isSelected ? '#ffdf8e' : '#3d2210',
-                    fontSize: '0.67rem',
-                    fontWeight: 800,
-                    letterSpacing: '0.02em',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: '0 3px 10px rgba(24, 12, 4, 0.28)',
-                  }}
-                >
-                  {ward.label[language]}
-                </button>
-              );
-            })}
+      {/* Real 3D Bamboo Scaffolding around unrestored monuments */}
+      {!isCompleted && (
+        <group position={[0, 0, 0]}>
+          {[
+            [-placement.width * 0.28, 2.2, 1.9],
+            [placement.width * 0.28, 2.2, 1.9],
+            [0, 2.2, 1.9],
+          ].map((p, i) => (
+            <mesh key={i} position={p as [number, number, number]} castShadow>
+              <cylinderGeometry args={[0.055, 0.065, 4.4, 6]} />
+              <meshStandardMaterial color="#c49b59" roughness={0.85} />
+            </mesh>
+          ))}
+          {[1.1, 2.3, 3.5].map((y, i) => (
+            <mesh key={i} position={[0, y, 1.9]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.04, 0.04, placement.width * 0.62, 6]} />
+              <meshStandardMaterial color="#b58c4b" roughness={0.85} />
+            </mesh>
+          ))}
+        </group>
+      )}
 
-          {/* Interactive Floating Rounded Gold "Restore" Badges over Scaffolded Landmarks */}
-          {interactive &&
-            MONUMENT_ORDER.map((id) => {
-              const monument = MONUMENTS[id];
-              const prog = progress[id];
-              const isUnlocked = unlockedMonuments.includes(id);
-              const coord = MAP_LANDMARK_COORDS[id];
+      {/* Floating Rounded Gold "Restore" / "Restored" Badge */}
+      {interactive && (
+        <Html position={[0, placement.height * 0.88, 0]} center distanceFactor={28}>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isUnlocked) openMonument(id);
+            }}
+            disabled={!isUnlocked}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 12px',
+              borderRadius: '999px',
+              border: isCompleted
+                ? '1.5px solid #ffd166'
+                : isUnlocked
+                ? '1.5px solid #f2c96b'
+                : '1px solid rgba(255,255,255,0.32)',
+              background: isCompleted
+                ? 'linear-gradient(180deg, #2b693f 0%, #194226 100%)'
+                : isUnlocked
+                ? 'linear-gradient(180deg, #99491d 0%, #5c260c 100%)'
+                : 'rgba(42, 28, 20, 0.84)',
+              color: isUnlocked ? '#fff8e7' : '#cbb8a3',
+              fontSize: '11px',
+              fontWeight: 800,
+              cursor: isUnlocked ? 'pointer' : 'not-allowed',
+              whiteSpace: 'nowrap',
+              boxShadow: '0 4px 14px rgba(24, 10, 4, 0.5)',
+              fontFamily: 'inherit',
+            }}
+          >
+            <span>
+              {isCompleted
+                ? `★ ${monument.name[language]}`
+                : isUnlocked
+                ? language === 'en'
+                  ? `Restore • ${monument.name.en}`
+                  : `पुनर्निर्माण • ${monument.name.ne}`
+                : `🔒 ${monument.name[language]}`}
+            </span>
+          </button>
+        </Html>
+      )}
+    </group>
+  );
+};
 
-              return (
-                <div
-                  key={id}
-                  style={{
-                    position: 'absolute',
-                    left: `${coord.x}%`,
-                    top: `${coord.y}%`,
-                    transform: 'translate(-50%, -50%)',
-                    zIndex: 9,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '3px',
-                  }}
-                >
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (isUnlocked) openMonument(id);
-                    }}
-                    disabled={!isUnlocked}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: prog.completed ? '4px 11px' : '4px 13px',
-                      borderRadius: '999px',
-                      border: prog.completed
-                        ? '2px solid #ffd166'
-                        : isUnlocked
-                        ? '2px solid #f2c96b'
-                        : '1.5px solid rgba(255,255,255,0.35)',
-                      background: prog.completed
-                        ? 'linear-gradient(180deg, #2b693f 0%, #194226 100%)'
-                        : isUnlocked
-                        ? 'linear-gradient(180deg, #99491d 0%, #5c260c 100%)'
-                        : 'rgba(42, 28, 20, 0.84)',
-                      color: isUnlocked ? '#fff8e7' : '#cbb8a3',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      letterSpacing: '0.02em',
-                      cursor: isUnlocked ? 'pointer' : 'not-allowed',
-                      boxShadow: isUnlocked
-                        ? '0 5px 16px rgba(24, 10, 4, 0.52), 0 0 12px rgba(255, 209, 102, 0.32)'
-                        : '0 3px 10px rgba(0,0,0,0.38)',
-                      whiteSpace: 'nowrap',
-                      transition: 'transform 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (isUnlocked) e.currentTarget.style.transform = 'scale(1.08)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'scale(1)';
-                    }}
-                  >
-                    {prog.completed ? (
-                      <>
-                        <CheckCircle2 size={13} color="#7bf1a8" />
-                        <span>{monument.name[language]}</span>
-                      </>
-                    ) : isUnlocked ? (
-                      <>
-                        <Sparkles size={12} color="#ffd166" />
-                        <span>{language === 'en' ? 'Restore' : 'पुनर्निर्माण'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock size={11} />
-                        <span>{monument.name[language]}</span>
-                      </>
-                    )}
-                  </button>
+/** Hand-painted Newari Townhouse standing in 3D space */
+const IllustratedNewariHouse: React.FC<{
+  position: [number, number, number];
+  scale?: number;
+}> = ({ position, scale = 1 }) => {
+  const [tex, setTex] = useState<THREE.CanvasTexture | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    loadIsometricSprite('./sprites/newari_house.jpg')
+      .then((t) => {
+        if (mounted) setTex(t);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-                  {isUnlocked && !prog.completed && (
-                    <span
-                      style={{
-                        padding: '1px 7px',
-                        borderRadius: '999px',
-                        background: 'rgba(34, 19, 11, 0.85)',
-                        border: '1px solid rgba(229, 179, 82, 0.45)',
-                        color: '#ffdf8e',
-                        fontSize: '0.64rem',
-                        fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      {monument.name[language]} ({prog.placedPartIds.length}/{monument.parts.length})
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-        </div>
-      </div>
+  if (!tex) return null;
+  return (
+    <group position={position}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <circleGeometry args={[2.1 * scale, 16]} />
+        <meshBasicMaterial color="#2b1a0e" transparent opacity={0.24} />
+      </mesh>
+      <Billboard position={[0, 2.3 * scale, 0]}>
+        <mesh>
+          <planeGeometry args={[5.2 * scale, 5.2 * scale]} />
+          <meshBasicMaterial map={tex} transparent alphaTest={0.05} />
+        </mesh>
+      </Billboard>
+    </group>
+  );
+};
+
+/** Ward 1: Dudhpati Siddha Pokhari Pond with gently shimmering 3D water */
+const SiddhaPokhariPond: React.FC<{ position: [number, number, number] }> = ({ position }) => {
+  const waterRef = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    if (waterRef.current) {
+      waterRef.current.emissiveIntensity = 0.08 + Math.sin(clock.getElapsedTime() * 1.8) * 0.04;
+    }
+  });
+  return (
+    <group position={position}>
+      {/* Brick-rimmed pond walls */}
+      <mesh position={[0, 0.12, 0]} receiveShadow>
+        <boxGeometry args={[8.4, 0.24, 6.8]} />
+        <meshStandardMaterial color="#a64b2e" roughness={0.88} />
+        <Edges threshold={25} color="#4a2212" />
+      </mesh>
+      {/* Shimmering turquoise-teal pond water */}
+      <mesh position={[0, 0.25, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[7.4, 5.8]} />
+        <meshStandardMaterial
+          ref={waterRef}
+          color="#5c989e"
+          emissive="#3b7680"
+          emissiveIntensity={0.08}
+          roughness={0.25}
+          metalness={0.18}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+/** Ward 8: Chyamasingh Hanumante River & Arched Brick Bridge */
+const HanumanteRiver: React.FC = () => (
+  <group position={[29, 0, 4]} rotation={[0, -0.35, 0]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+      <planeGeometry args={[4.8, 36]} />
+      <meshStandardMaterial color="#5c96a3" roughness={0.28} metalness={0.15} />
+    </mesh>
+    {/* Traditional arched brick footbridge */}
+    <mesh position={[0, 0.35, 1.5]} castShadow receiveShadow>
+      <boxGeometry args={[5.8, 0.42, 2.2]} />
+      <meshStandardMaterial color="#b35334" roughness={0.86} />
+      <Edges threshold={25} color="#4a2212" />
+    </mesh>
+  </group>
+);
+
+/** Ornate golden-roofed Newari stone street lantern */
+const PagodaStreetLantern: React.FC<{ position: [number, number, number] }> = ({ position }) => (
+  <group position={position}>
+    <mesh position={[0, 0.5, 0]} castShadow>
+      <cylinderGeometry args={[0.1, 0.16, 1.0, 6]} />
+      <meshStandardMaterial color="#8f8172" roughness={0.88} />
+    </mesh>
+    <mesh position={[0, 1.12, 0]}>
+      <boxGeometry args={[0.26, 0.28, 0.26]} />
+      <meshStandardMaterial color="#ffe082" emissive="#f59e0b" emissiveIntensity={0.95} />
+    </mesh>
+    <mesh position={[0, 1.38, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <coneGeometry args={[0.34, 0.28, 4]} />
+      <meshStandardMaterial color="#d4a14a" metalness={0.65} roughness={0.3} />
+    </mesh>
+  </group>
+);
+
+/** Lush courtyard tree */
+const CourtyardTree: React.FC<{ position: [number, number, number]; scale?: number }> = ({
+  position,
+  scale = 1,
+}) => (
+  <group position={position} scale={[scale, scale, scale]}>
+    <mesh position={[0, 0.9, 0]} castShadow>
+      <cylinderGeometry args={[0.18, 0.28, 1.8, 8]} />
+      <meshStandardMaterial color="#593a24" roughness={0.92} />
+    </mesh>
+    <mesh position={[0, 2.3, 0]} castShadow>
+      <dodecahedronGeometry args={[1.3, 1]} />
+      <meshStandardMaterial color="#598a3b" roughness={0.86} />
+    </mesh>
+    <mesh position={[0.62, 1.95, 0.38]} castShadow>
+      <dodecahedronGeometry args={[0.82, 1]} />
+      <meshStandardMaterial color="#6ea149" roughness={0.86} />
+    </mesh>
+  </group>
+);
+
+/** Fluttering Himalayan prayer flags */
+const PrayerFlagLine: React.FC<{ start: [number, number, number]; end: [number, number, number] }> = ({
+  start,
+  end,
+}) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const colors = ['#2b6cb0', '#f7fafc', '#c53030', '#2f855a', '#ecc94b'];
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((child, idx) => {
+      child.rotation.z = Math.sin(t * 2.4 + idx * 0.5) * 0.14;
+    });
+  });
+
+  const flags = useMemo(() => {
+    const count = 12;
+    const list: { pos: [number, number, number]; color: string }[] = [];
+    for (let i = 1; i < count; i++) {
+      const f = i / count;
+      const sag = Math.sin(f * Math.PI) * 0.65;
+      list.push({
+        pos: [
+          start[0] + (end[0] - start[0]) * f,
+          start[1] + (end[1] - start[1]) * f - sag,
+          start[2] + (end[2] - start[2]) * f,
+        ],
+        color: colors[i % colors.length],
+      });
+    }
+    return list;
+  }, [start, end]);
+
+  return (
+    <group ref={groupRef}>
+      {flags.map((fl, i) => (
+        <mesh key={i} position={fl.pos}>
+          <planeGeometry args={[0.38, 0.45]} />
+          <meshStandardMaterial color={fl.color} side={THREE.DoubleSide} roughness={0.85} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** Smoothly flies Orthographic Isometric Camera to selected Ward 1–8 or handles +/- zoom */
+const WardCameraRig: React.FC<{ controlsRef: React.RefObject<OrbitControlsImpl | null> }> = ({
+  controlsRef,
+}) => {
+  const { camera } = useThree();
+  const activeDistrict = useGameStore((s) => s.activeDistrict);
+  const cameraDistanceGoal = useGameStore((s) => s.cameraDistanceGoal);
+  const targetVec = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const step = Math.min(1, delta * 4.5);
+
+    const ward = BHAKTAPUR_WARDS.find((w) => w.id === activeDistrict);
+    if (ward) {
+      targetVec.set(ward.worldPos[0], 1.2, ward.worldPos[2]);
+      controls.target.lerp(targetVec, step);
+    } else if (activeDistrict === 'overview') {
+      targetVec.set(0, 1.2, 0);
+      controls.target.lerp(targetVec, step);
+    }
+
+    if (cameraDistanceGoal && camera instanceof THREE.OrthographicCamera) {
+      const desiredZoom = THREE.MathUtils.clamp(62 - cameraDistanceGoal * 1.25, 16, 54);
+      if (Math.abs(camera.zoom - desiredZoom) > 0.15) {
+        camera.zoom = THREE.MathUtils.lerp(camera.zoom, desiredZoom, step);
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    controls.update();
+  });
+
+  return null;
+};
+
+const WorldSceneContent: React.FC<{ interactive: boolean }> = ({ interactive }) => {
+  const plazaTextures = useMemo(() => getIsometricPlazaTextures(), []);
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const language = useGameStore((s) => s.language);
+  const activeDistrict = useGameStore((s) => s.activeDistrict);
+  const focusDistrict = useGameStore((s) => s.focusDistrict);
+
+  const houses: { pos: [number, number, number]; scale: number }[] = [
+    { pos: [-22, 0, -13], scale: 1.0 },
+    { pos: [-16, 0, -14], scale: 0.95 },
+    { pos: [-8, 0, -13], scale: 1.0 },
+    { pos: [4, 0, -13], scale: 1.05 },
+    { pos: [12, 0, -11], scale: 1.0 },
+    { pos: [22, 0, -10], scale: 0.95 },
+    { pos: [11, 0, 7], scale: 0.95 },
+    { pos: [22, 0, 8], scale: 1.0 },
+    { pos: [-21, 0, 12], scale: 0.95 },
+    { pos: [1, 0, 12], scale: 1.0 },
+  ];
+
+  const lanterns: [number, number, number][] = [
+    [-12, 0, -1],
+    [-4, 0, 1],
+    [4, 0, 1],
+    [13, 0, -1],
+    [-14, 0, 6],
+    [22, 0, 2],
+  ];
+
+  return (
+    <>
+      <color attach="background" args={['#8fb05c']} />
+
+      <hemisphereLight args={['#fff8ea', '#7d5b3e', 1.2]} />
+      <directionalLight
+        position={[28, 42, 24]}
+        intensity={1.75}
+        color="#fff1d6"
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-40}
+        shadow-camera-right={40}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
+      />
+      <directionalLight position={[-20, 16, -16]} intensity={0.42} color="#ffd9a8" />
+
+      {/* Outer Golden-Green Terraced Rice Fields & Farmland */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow>
+        <planeGeometry args={[160, 120]} />
+        <meshStandardMaterial map={plazaTextures.flowerGrass} roughness={0.95} />
+      </mesh>
+
+      {/* Golden Rice Paddy Terraces along Upper & Eastern Edges */}
+      {[
+        { pos: [-18, -0.11, -21], size: [22, 10] },
+        { pos: [12, -0.11, -21], size: [26, 10] },
+        { pos: [36, -0.11, 2], size: [12, 26] },
+      ].map((f, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={f.pos as [number, number, number]} receiveShadow>
+          <planeGeometry args={f.size as [number, number]} />
+          <meshStandardMaterial color="#d4b857" roughness={0.94} />
+        </mesh>
+      ))}
+
+      {/* Warm Terracotta Brick Ancient City Footprint spanning Wards 1–8 */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, 0]} receiveShadow>
+        <planeGeometry args={[64, 34]} />
+        <meshStandardMaterial map={plazaTextures.brickWalkway} roughness={0.9} />
+      </mesh>
+
+      {/* Pale Flagstone Historic Squares (Durbar, Taumadhi, Dattatreya) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-13, -0.04, -4]} receiveShadow>
+        <planeGeometry args={[14, 12]} />
+        <meshStandardMaterial map={plazaTextures.stoneTiles} roughness={0.86} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[2, -0.04, -2]} receiveShadow>
+        <planeGeometry args={[15, 13]} />
+        <meshStandardMaterial map={plazaTextures.stoneTiles} roughness={0.86} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[18, -0.04, -1]} receiveShadow>
+        <planeGeometry args={[11, 10]} />
+        <meshStandardMaterial map={plazaTextures.stoneTiles} roughness={0.86} />
+      </mesh>
+
+      {/* Painted Lotus Mandala Courtyard Inlays */}
+      {[
+        [-13, -0.02, -3],
+        [1, -0.02, -1],
+        [18, -0.02, 1],
+      ].map((pos, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={pos as [number, number, number]}>
+          <planeGeometry args={[3.6, 3.6]} />
+          <meshBasicMaterial map={plazaTextures.mandalaInlay} transparent opacity={0.78} />
+        </mesh>
+      ))}
+
+      {/* Ward 1: Dudhpati Water Tank & Ward 8: Hanumante River */}
+      <SiddhaPokhariPond position={[-26, 0, 4]} />
+      <HanumanteRiver />
+
+      {/* Hand-Painted Newari Townhouses across Wards 1–8 */}
+      {houses.map((h, i) => (
+        <IllustratedNewariHouse key={i} position={h.pos} scale={h.scale} />
+      ))}
+
+      {/* Ornate Golden Street Lanterns & Trees */}
+      {lanterns.map((pos, i) => (
+        <PagodaStreetLantern key={i} position={pos} />
+      ))}
+      {[
+        [-29, 0, 0],
+        [-22, 0, 8],
+        [-5, 0, 13],
+        [14, 0, 11],
+        [24, 0, -5],
+        [-26, 0, -9],
+      ].map((pos, i) => (
+        <CourtyardTree key={i} position={pos as [number, number, number]} scale={0.95 + (i % 3) * 0.12} />
+      ))}
+
+      {/* Fluttering Prayer Flags */}
+      <PrayerFlagLine start={[-10.5, 5.2, -5.2]} end={[-1.5, 6.4, -5.5]} />
+      <PrayerFlagLine start={[-1.5, 6.4, -5.5]} end={[5.5, 5.4, -2.5]} />
+
+      {/* REAL-TIME ANIMATED 3D NEWARI PEOPLE WALKING, WORKING, SPINNING POTTERY, FLYING KITES, BUTTERFLIES & PIGEONS */}
+      <NewariTownspeople />
+
+      {/* All 6 Hand-Painted Isometric Monuments Standing in 3D with Bamboo Scaffolding */}
+      {MONUMENT_ORDER.map((id) => (
+        <Illustrated3DMonument key={id} id={id} interactive={interactive} />
+      ))}
+
+      {/* Clean Interactive 3D Ward 1–8 Labels */}
+      {interactive &&
+        BHAKTAPUR_WARDS.map((ward) => {
+          const isSelected = activeDistrict === ward.id;
+          return (
+            <Html key={ward.id} position={[ward.worldPos[0], 0.5, ward.worldPos[2] + 3.2]} center distanceFactor={34}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  focusDistrict(ward.id);
+                }}
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  border: isSelected ? '1.5px solid #ffd166' : '1px solid rgba(110, 69, 34, 0.65)',
+                  background: isSelected ? 'rgba(77, 38, 18, 0.92)' : 'rgba(250, 240, 218, 0.88)',
+                  color: isSelected ? '#ffdf8e' : '#3d2210',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 8px rgba(20,10,4,0.3)',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {ward.label[language]}
+              </button>
+            </Html>
+          );
+        })}
+
+      <WardCameraRig controlsRef={controlsRef} />
+
+      <OrbitControls
+        ref={controlsRef}
+        enablePan={true}
+        minZoom={16}
+        maxZoom={56}
+        maxPolarAngle={Math.PI / 2.5}
+        minPolarAngle={0.48}
+        autoRotate={!interactive}
+        autoRotateSpeed={0.32}
+        target={[0, 1.2, 0]}
+      />
+    </>
+  );
+};
+
+export const BhaktapurWorld: React.FC<{ interactive?: boolean }> = ({ interactive = true }) => {
+  return (
+    <div style={{ width: '100%', height: '100dvh', position: 'fixed', inset: 0, zIndex: 1 }}>
+      <Canvas
+        shadows
+        orthographic
+        camera={{ position: [28, 28, 28], zoom: 24, near: -120, far: 260 }}
+        dpr={[1, 2]}
+        gl={{ antialias: true, toneMappingExposure: 1.06 }}
+      >
+        <WorldSceneContent interactive={interactive} />
+      </Canvas>
     </div>
   );
 };
