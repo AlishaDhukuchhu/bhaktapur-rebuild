@@ -130,31 +130,38 @@ const Illustrated3DMonument: React.FC<{
         </Billboard>
       )}
 
-      {/* Real 3D Bamboo Scaffolding around unrestored monuments */}
+      {/* Real 3D Bamboo Scaffolding framing all 4 corners around unrestored monuments */}
       {!isCompleted && (
         <group position={[0, 0, 0]}>
           {[
-            [-placement.width * 0.28, 2.2, 1.9],
-            [placement.width * 0.28, 2.2, 1.9],
-            [0, 2.2, 1.9],
+            [-placement.width * 0.27, 2.0, 1.75],
+            [placement.width * 0.27, 2.0, 1.75],
+            [-placement.width * 0.27, 2.0, -1.75],
+            [placement.width * 0.27, 2.0, -1.75],
           ].map((p, i) => (
             <mesh key={i} position={p as [number, number, number]} castShadow>
-              <cylinderGeometry args={[0.055, 0.065, 4.4, 6]} />
+              <cylinderGeometry args={[0.055, 0.065, 4.0, 6]} />
               <meshStandardMaterial color="#c49b59" roughness={0.85} />
             </mesh>
           ))}
-          {[1.1, 2.3, 3.5].map((y, i) => (
-            <mesh key={i} position={[0, y, 1.9]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.04, 0.04, placement.width * 0.62, 6]} />
-              <meshStandardMaterial color="#b58c4b" roughness={0.85} />
-            </mesh>
+          {[1.1, 2.3, 3.4].map((y, i) => (
+            <group key={i} position={[0, y, 0]}>
+              <mesh position={[0, 0, 1.75]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.04, 0.04, placement.width * 0.56, 6]} />
+                <meshStandardMaterial color="#b58c4b" roughness={0.85} />
+              </mesh>
+              <mesh position={[0, 0, -1.75]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.04, 0.04, placement.width * 0.56, 6]} />
+                <meshStandardMaterial color="#b58c4b" roughness={0.85} />
+              </mesh>
+            </group>
           ))}
         </group>
       )}
 
       {/* Floating Rounded Gold "Restore" / "Restored" Badge */}
       {interactive && (
-        <Html position={[0, placement.height * 0.88, 0]} center distanceFactor={28}>
+        <Html position={[0, placement.height * 0.9, 0]} center zIndexRange={[10, 0]}>
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -370,38 +377,69 @@ const PrayerFlagLine: React.FC<{ start: [number, number, number]; end: [number, 
   );
 };
 
-/** Smoothly flies Orthographic Isometric Camera to selected Ward 1–8 or handles +/- zoom */
+/** Smoothly flies Orthographic Isometric Camera ONLY when requested, immediately yielding to user pan/zoom */
 const WardCameraRig: React.FC<{ controlsRef: React.RefObject<OrbitControlsImpl | null> }> = ({
   controlsRef,
 }) => {
   const { camera } = useThree();
   const activeDistrict = useGameStore((s) => s.activeDistrict);
   const cameraDistanceGoal = useGameStore((s) => s.cameraDistanceGoal);
+  const cameraActionSeq = useGameStore((s) => s.cameraActionSeq);
   const targetVec = useMemo(() => new THREE.Vector3(), []);
+  const animatingRef = useRef(false);
+  const lastSeqRef = useRef(0);
+
+  // Start camera animation ONLY when a new UI camera command occurs
+  useEffect(() => {
+    if (cameraActionSeq !== lastSeqRef.current) {
+      lastSeqRef.current = cameraActionSeq;
+      animatingRef.current = true;
+    }
+  }, [cameraActionSeq]);
+
+  // Immediately yield control back to the player when they manually pan/orbit/zoom
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const stopAnim = () => {
+      animatingRef.current = false;
+    };
+    controls.addEventListener('start', stopAnim);
+    return () => {
+      controls.removeEventListener('start', stopAnim);
+    };
+  }, [controlsRef]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls) return;
-    const step = Math.min(1, delta * 4.5);
+    if (!controls || !animatingRef.current) return;
+    const step = Math.min(1, delta * 5.2);
 
     const ward = BHAKTAPUR_WARDS.find((w) => w.id === activeDistrict);
     if (ward) {
       targetVec.set(ward.worldPos[0], 1.2, ward.worldPos[2]);
-      controls.target.lerp(targetVec, step);
-    } else if (activeDistrict === 'overview') {
+    } else {
       targetVec.set(0, 1.2, 0);
-      controls.target.lerp(targetVec, step);
     }
 
-    if (cameraDistanceGoal && camera instanceof THREE.OrthographicCamera) {
+    controls.target.lerp(targetVec, step);
+    const targetDone = controls.target.distanceTo(targetVec) < 0.12;
+
+    let zoomDone = true;
+    if (cameraDistanceGoal != null && camera instanceof THREE.OrthographicCamera) {
       const desiredZoom = THREE.MathUtils.clamp(62 - cameraDistanceGoal * 1.25, 16, 54);
-      if (Math.abs(camera.zoom - desiredZoom) > 0.15) {
+      if (Math.abs(camera.zoom - desiredZoom) > 0.18) {
         camera.zoom = THREE.MathUtils.lerp(camera.zoom, desiredZoom, step);
         camera.updateProjectionMatrix();
+        zoomDone = false;
       }
     }
 
     controls.update();
+
+    if (targetDone && zoomDone) {
+      animatingRef.current = false;
+    }
   });
 
   return null;
@@ -546,7 +584,7 @@ const WorldSceneContent: React.FC<{ interactive: boolean }> = ({ interactive }) 
         BHAKTAPUR_WARDS.map((ward) => {
           const isSelected = activeDistrict === ward.id;
           return (
-            <Html key={ward.id} position={[ward.worldPos[0], 0.5, ward.worldPos[2] + 3.2]} center distanceFactor={34}>
+            <Html key={ward.id} position={[ward.worldPos[0], 0.4, ward.worldPos[2] + 3.2]} center zIndexRange={[8, 0]}>
               <button
                 onClick={(e) => {
                   e.stopPropagation();

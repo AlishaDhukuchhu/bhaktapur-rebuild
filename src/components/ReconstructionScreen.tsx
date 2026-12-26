@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Lightbulb,
@@ -35,33 +35,65 @@ export const ReconstructionScreen: React.FC = () => {
   const useHint = useGameStore((s) => s.useHint);
   const restartActiveLevel = useGameStore((s) => s.restartActiveLevel);
   const clearFeedback = useGameStore((s) => s.clearFeedback);
+  const showInfoFeedback = useGameStore((s) => s.showInfoFeedback);
 
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [wrongSlotId, setWrongSlotId] = useState<string | null>(null);
+  const pendingDragRef = useRef<{
+    partId: string;
+    startX: number;
+    startY: number;
+    pointerType: string;
+    promoted: boolean;
+  } | null>(null);
 
   const monument = MONUMENTS[activeMonumentId];
   const prog = progress[activeMonumentId];
   const text = t(language);
 
-  // Track pointer position for floating drag ghost
+  // Distinguish clean click-to-select from drag-and-drop (and preserve mobile horizontal tray swipe!)
   useEffect(() => {
-    if (!draggingPartId) {
-      setDragPos(null);
-      return;
-    }
     const onMove = (e: PointerEvent) => {
-      setDragPos({ x: e.clientX, y: e.clientY });
+      const pending = pendingDragRef.current;
+      if (pending && !pending.promoted) {
+        const dx = e.clientX - pending.startX;
+        const dy = e.clientY - pending.startY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 8) {
+          // On touch screens, if user swipes horizontally inside the tray, let the tray scroll!
+          if (pending.pointerType === 'touch' && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            pendingDragRef.current = null;
+            return;
+          }
+          pending.promoted = true;
+          setDraggingPart(pending.partId);
+          setDragPos({ x: e.clientX, y: e.clientY });
+        }
+      } else if (pending?.promoted) {
+        setDragPos({ x: e.clientX, y: e.clientY });
+      }
     };
+
     const onUp = () => {
+      const pending = pendingDragRef.current;
+      if (pending && !pending.promoted) {
+        // Pure click / tap -> toggle part selection cleanly
+        const currentSelected = useGameStore.getState().selectedPartId;
+        selectPart(currentSelected === pending.partId ? null : pending.partId);
+      }
+      pendingDragRef.current = null;
       setDragPos(null);
     };
+
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
-  }, [draggingPartId]);
+  }, [selectPart, setDraggingPart]);
 
   // Flash wrong slot briefly & auto-dismiss feedback toast
   useEffect(() => {
@@ -81,7 +113,7 @@ export const ReconstructionScreen: React.FC = () => {
 
   const handleSelectSlot = (slotId: string) => {
     if (!selectedPartId) {
-      // Friendly nudge if user clicks a 3D slot before choosing a component
+      showInfoFeedback(text.selectPartFirst);
       return;
     }
     attemptPlacePart(selectedPartId, slotId);
@@ -312,16 +344,15 @@ export const ReconstructionScreen: React.FC = () => {
                   <div
                     key={part.id}
                     className="reconstruct-part-card"
-                    onClick={() => {
-                      if (!isPlaced) {
-                        selectPart(isSelected ? null : part.id);
-                      }
-                    }}
                     onPointerDown={(e) => {
                       if (isPlaced) return;
-                      e.preventDefault();
-                      setDraggingPart(part.id);
-                      setDragPos({ x: e.clientX, y: e.clientY });
+                      pendingDragRef.current = {
+                        partId: part.id,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        pointerType: e.pointerType,
+                        promoted: false,
+                      };
                     }}
                     style={{
                       border: isPlaced

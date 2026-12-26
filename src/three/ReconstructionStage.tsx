@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { Html, OrbitControls } from '@react-three/drei';
 import { MonumentConfig, MonumentPart } from '../types/game';
 import { getIsometricPlazaTextures, loadIsometricSprite } from './isometricSprites';
 
@@ -182,18 +182,54 @@ const ArchitecturalBand: React.FC<{
         />
       </mesh>
 
-      {/* Glowing golden architectural blueprint frame for unplaced slots */}
+      {/* Glowing golden architectural blueprint frame + subtle tier badge for unplaced slots */}
       {!isPlaced && mode === 'build' && (
-        <lineSegments
-          geometry={borderGeo}
-          position={[0, slice.yCenter, slice.zOffset + 0.06]}
-        >
-          <lineBasicMaterial
-            color={isWrongFlash ? '#ff5252' : isHinted || isHighlighted ? '#ffe082' : '#d4a14a'}
-            transparent
-            opacity={isHinted || isHighlighted || isWrongFlash ? 0.95 : 0.5}
-          />
-        </lineSegments>
+        <>
+          <lineSegments
+            geometry={borderGeo}
+            position={[0, slice.yCenter, slice.zOffset + 0.06]}
+          >
+            <lineBasicMaterial
+              color={isWrongFlash ? '#ff5252' : isHinted || isHighlighted ? '#ffe082' : '#d4a14a'}
+              transparent
+              opacity={isHinted || isHighlighted || isWrongFlash ? 0.95 : 0.5}
+            />
+          </lineSegments>
+          <Html
+            position={[planeWidth * 0.38, slice.yCenter, slice.zOffset + 0.08]}
+            center
+            zIndexRange={[10, 0]}
+          >
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSlot?.(slice.part.id);
+              }}
+              style={{
+                width: '24px',
+                height: '24px',
+                borderRadius: '50%',
+                background: isWrongFlash
+                  ? '#dc2626'
+                  : isHinted || isHighlighted
+                  ? '#f59e0b'
+                  : 'rgba(54, 31, 19, 0.88)',
+                border: '1.5px solid #ffd166',
+                color: '#fff8e7',
+                fontSize: '11px',
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: '0 3px 10px rgba(0,0,0,0.4)',
+              }}
+              title={slice.part.name.en}
+            >
+              {slice.part.order}
+            </div>
+          </Html>
+        </>
       )}
     </group>
   );
@@ -316,6 +352,7 @@ const StageContent: React.FC<ReconstructionStageProps> = ({
   hoveredSlotId,
   hintPartId,
   wrongSlotId,
+  autoRotate = false,
   onSelectSlot,
   onHoverSlot,
   onDropOnSlot,
@@ -409,6 +446,8 @@ const StageContent: React.FC<ReconstructionStageProps> = ({
       <OrbitControls
         enabled={!draggingPartId}
         enablePan={true}
+        autoRotate={autoRotate}
+        autoRotateSpeed={0.8}
         minDistance={6.2}
         maxDistance={15}
         minAzimuthAngle={-0.55}

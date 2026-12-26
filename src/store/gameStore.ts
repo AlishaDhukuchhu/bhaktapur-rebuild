@@ -89,6 +89,7 @@ interface GameState {
     | 'ward8';
   cameraTargetGoal: [number, number, number] | null;
   cameraDistanceGoal: number | null;
+  cameraActionSeq: number;
   photoMode: boolean;
   questDismissed: boolean;
 
@@ -109,6 +110,7 @@ interface GameState {
   restartActiveLevel: () => void;
   resetAllProgress: () => void;
   clearFeedback: () => void;
+  showInfoFeedback: (message: string) => void;
   focusDistrict: (
     district:
       | 'overview'
@@ -180,6 +182,7 @@ export const useGameStore = create<GameState>((set, get) => {
     activeDistrict: 'overview',
     cameraTargetGoal: null,
     cameraDistanceGoal: null,
+    cameraActionSeq: 0,
     photoMode: false,
     questDismissed: false,
 
@@ -505,6 +508,11 @@ export const useGameStore = create<GameState>((set, get) => {
         hintPartId: null,
         viewMode: 'build',
         feedback: null,
+        activeDistrict: 'overview',
+        cameraTargetGoal: null,
+        cameraDistanceGoal: null,
+        photoMode: false,
+        questDismissed: false,
         screen: 'welcome',
       });
       saveSnapshot();
@@ -512,27 +520,38 @@ export const useGameStore = create<GameState>((set, get) => {
 
     clearFeedback: () => set({ feedback: null }),
 
+    showInfoFeedback: (message) =>
+      set({
+        feedback: {
+          type: 'info',
+          message,
+          timestamp: Date.now(),
+        },
+      }),
+
     focusDistrict: (district, target, distance) => {
       audioEngine.playClick();
       const defaults: Record<string, { target: [number, number, number]; dist: number }> = {
-        overview: { target: [0, 1.5, -2], dist: 28 },
-        taumadhi: { target: [0, 2.2, -5], dist: 21 },
-        durbar: { target: [-5, 2.0, -8], dist: 20 },
-        dattatreya: { target: [13, 2.0, 5], dist: 16 },
-        potters: { target: [0, 1.2, 11], dist: 16 },
+        overview: { target: [0, 1.2, 0], dist: 30 },
       };
-      const cfg = defaults[district] ?? defaults.overview;
-      set({
+      const cfg = defaults[district] ?? { target: [0, 1.2, 0] as [number, number, number], dist: 22 };
+      set((s) => ({
         activeDistrict: district,
         cameraTargetGoal: target ?? cfg.target,
         cameraDistanceGoal: distance ?? cfg.dist,
-      });
+        cameraActionSeq: s.cameraActionSeq + 1,
+      }));
     },
 
     adjustZoom: (delta) => {
-      const current = get().cameraDistanceGoal ?? 26;
-      const next = Math.max(12, Math.min(40, current + delta));
-      set({ cameraDistanceGoal: next });
+      set((s) => {
+        const current = s.cameraDistanceGoal ?? 28;
+        const next = Math.max(10, Math.min(42, current + delta));
+        return {
+          cameraDistanceGoal: next,
+          cameraActionSeq: s.cameraActionSeq + 1,
+        };
+      });
     },
 
     togglePhotoMode: () => {
