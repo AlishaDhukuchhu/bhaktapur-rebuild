@@ -93,11 +93,47 @@ export function loadIsometricSprite(url: string): Promise<THREE.CanvasTexture> {
       }
 
       ctx.putImageData(imageData, 0, 0);
-      const tex = new THREE.CanvasTexture(canvas);
+
+      // Compute tight opaque bounding box so the bottom edge of the building sits flush on pixel row h-1
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const a = data[(y * w + x) * 4 + 3];
+          if (a > 24) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      let finalCanvas = canvas;
+      if (maxX >= minX && maxY >= minY) {
+        const padSide = 4;
+        const padTop = 4;
+        const cropW = maxX - minX + 1;
+        const cropH = maxY - minY + 1;
+        const outW = cropW + padSide * 2;
+        const outH = cropH + padTop; // 0px bottom margin so painted base rests directly on ground plane
+
+        const cropped = document.createElement('canvas');
+        cropped.width = outW;
+        cropped.height = outH;
+        const cCtx = cropped.getContext('2d')!;
+        cCtx.drawImage(canvas, minX, minY, cropW, cropH, padSide, padTop, cropW, cropH);
+        finalCanvas = cropped;
+      }
+
+      const tex = new THREE.CanvasTexture(finalCanvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.anisotropy = 8;
+      tex.userData.aspect = finalCanvas.width / Math.max(1, finalCanvas.height);
       tex.needsUpdate = true;
       resolve(tex);
     };
@@ -143,7 +179,7 @@ export function getIsometricPlazaTextures() {
   }
   const stoneTiles = new THREE.CanvasTexture(stoneCanvas);
   stoneTiles.wrapS = stoneTiles.wrapT = THREE.RepeatWrapping;
-  stoneTiles.repeat.set(6, 6);
+  stoneTiles.repeat.set(10, 10);
   stoneTiles.colorSpace = THREE.SRGBColorSpace;
   stoneTiles.anisotropy = 8;
 
@@ -198,7 +234,7 @@ export function getIsometricPlazaTextures() {
   }
   const flowerGrass = new THREE.CanvasTexture(grassCanvas);
   flowerGrass.wrapS = flowerGrass.wrapT = THREE.RepeatWrapping;
-  flowerGrass.repeat.set(10, 10);
+  flowerGrass.repeat.set(16, 14);
   flowerGrass.colorSpace = THREE.SRGBColorSpace;
 
   // 4. Painted courtyard lotus mandala stone inlay (like the reference plaza!)

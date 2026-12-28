@@ -113,6 +113,7 @@ export const BhaktapurMapModal: React.FC<BhaktapurMapModalProps> = ({ onClose })
             borderRadius: '16px',
             border: '2px solid #d4a14a',
             WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-x',
           }}
         >
         <div

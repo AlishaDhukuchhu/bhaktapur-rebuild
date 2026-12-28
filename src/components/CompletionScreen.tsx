@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, ArrowRight, Landmark, Trophy, Eye, Sparkles } from 'lucide-react';
+import { Star, ArrowRight, Landmark, Trophy, Eye, Sparkles, Award } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import { ACHIEVEMENTS, MONUMENTS, MONUMENT_ORDER } from '../data/monuments';
 import { t } from '../data/i18n';
@@ -11,6 +11,10 @@ export const CompletionScreen: React.FC = () => {
   const progress = useGameStore((s) => s.progress);
   const lastLevelScore = useGameStore((s) => s.lastLevelScore);
   const lastLevelStars = useGameStore((s) => s.lastLevelStars);
+  const lastXpEarned = useGameStore((s) => s.lastXpEarned);
+  const lastCoinsEarned = useGameStore((s) => s.lastCoinsEarned);
+  const playerLevel = useGameStore((s) => s.playerLevel);
+  const architecturalMasteryXp = useGameStore((s) => s.architecturalMasteryXp);
   const newlyUnlockedAchievements = useGameStore((s) => s.newlyUnlockedAchievements);
   const setScreen = useGameStore((s) => s.setScreen);
   const openMonument = useGameStore((s) => s.openMonument);
@@ -30,6 +34,7 @@ export const CompletionScreen: React.FC = () => {
   const allCompleted = MONUMENT_ORDER.every((id) => progress[id].completed);
   const stars = lastLevelStars || prog.stars || 3;
   const score = lastLevelScore || prog.bestScore;
+  const masteryTier = Math.min(10, Math.floor(architecturalMasteryXp / 180) + 1);
 
   return (
     <div
@@ -41,12 +46,13 @@ export const CompletionScreen: React.FC = () => {
         background: '#1a100c',
       }}
     >
-      {/* Left: Interactive 3D Before / After Showcase */}
+      {/* Left: Cinematic 3D Courtyard Before / After Showcase */}
       <div className="split-stage-pane">
         <ReconstructionStage
           monument={monument}
           placedPartIds={monument.parts.map((p) => p.id)}
           mode={compareView}
+          renderMode="3d"
           autoRotate
         />
 
@@ -104,59 +110,89 @@ export const CompletionScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Right: Rewards & Authentic Historical Information */}
+      {/* Right: Rewards, Artifact Unlocked & Historical Discovery */}
       <div
         className="newari-pattern split-info-pane"
         style={{
-          padding: 'clamp(18px, 3.5vw, 36px)',
+          padding: 'clamp(18px, 3vw, 32px)',
           display: 'flex',
           flexDirection: 'column',
-          gap: '16px',
+          gap: '14px',
         }}
       >
         <div>
-          <span className="badge-gold" style={{ marginBottom: '10px' }}>
+          <span className="badge-gold" style={{ marginBottom: '8px' }}>
             <Trophy size={14} />
             <span>{allCompleted ? text.allCompleteTitle : text.levelCompleteTitle}</span>
           </span>
-          <h1 className="font-display" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', color: '#fff3df' }}>
-            {monument.name[language]}
+          <h1
+            className="font-display"
+            style={{ fontSize: 'clamp(1.45rem, 2.8vw, 2.05rem)', color: '#ffd166', lineHeight: 1.15 }}
+          >
+            {monument.name[language].toUpperCase()} {language === 'en' ? 'RESTORED' : 'पुनर्निर्मित'}
           </h1>
-          <p style={{ color: '#d9c2a7', fontSize: '0.92rem', marginTop: '4px' }}>
+          <p style={{ color: '#d9c2a7', fontSize: '0.88rem', marginTop: '4px' }}>
             {allCompleted ? text.allCompleteDesc : monument.subtitle[language]}
           </p>
         </div>
 
-        {/* Stars & Score Strip */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '10px',
-          }}
-        >
-          <div className="glass-panel" style={{ padding: '12px', borderRadius: '13px', textAlign: 'center' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '4px', marginBottom: '4px' }}>
+        {/* Stars, XP, Coins & Mastery Strip */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+          <div className="glass-panel" style={{ padding: '10px 6px', borderRadius: '13px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '2px', marginBottom: '3px' }}>
               {[1, 2, 3].map((n) => (
-                <Star
-                  key={n}
-                  size={18}
-                  color="#ffd166"
-                  fill={n <= stars ? '#ffd166' : 'transparent'}
-                />
+                <Star key={n} size={15} color="#ffd166" fill={n <= stars ? '#ffd166' : 'transparent'} />
               ))}
             </div>
-            <div style={{ fontSize: '0.74rem', color: '#bfa68d' }}>{text.starsEarned}</div>
+            <div style={{ fontSize: '0.66rem', color: '#bfa68d' }}>{text.starsEarned}</div>
           </div>
 
-          <div className="glass-panel" style={{ padding: '12px', borderRadius: '13px', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#ffd166' }}>+{score}</div>
-            <div style={{ fontSize: '0.74rem', color: '#bfa68d' }}>{text.pointsEarned}</div>
+          <div className="glass-panel" style={{ padding: '10px 6px', borderRadius: '13px', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#7bf1a8' }}>
+              +{lastXpEarned || 190}
+            </div>
+            <div style={{ fontSize: '0.66rem', color: '#bfa68d' }}>XP • Lv.{playerLevel}</div>
           </div>
 
-          <div className="glass-panel" style={{ padding: '12px', borderRadius: '13px', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff3df' }}>{prog.mistakes}</div>
-            <div style={{ fontSize: '0.74rem', color: '#bfa68d' }}>{text.mistakes}</div>
+          <div className="glass-panel" style={{ padding: '10px 6px', borderRadius: '13px', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fde047' }}>
+              +{lastCoinsEarned || 95} 🪙
+            </div>
+            <div style={{ fontSize: '0.66rem', color: '#bfa68d' }}>+{score} pts</div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '10px 6px', borderRadius: '13px', textAlign: 'center' }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffd166' }}>
+              <Award size={14} style={{ verticalAlign: 'middle' }} /> T{masteryTier}
+            </div>
+            <div style={{ fontSize: '0.66rem', color: '#bfa68d' }}>
+              {language === 'en' ? 'Mastery' : 'दक्षता'}
+            </div>
+          </div>
+        </div>
+
+        {/* Collectible Heritage Artifact Unlocked */}
+        <div
+          className="parchment-card"
+          style={{
+            padding: '12px 15px',
+            borderRadius: '15px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+          }}
+        >
+          <span style={{ fontSize: '2.1rem' }}>{monument.artifact.icon}</span>
+          <div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#8f3b18', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              ✦ {language === 'en' ? 'Heritage Artifact Unlocked' : 'अमूल्य सम्पदा प्राप्त भयो'}
+            </div>
+            <div style={{ fontSize: '0.94rem', fontWeight: 800, color: '#3b1e0e' }}>
+              {monument.artifact.name[language]}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: '#5c3820' }}>
+              {monument.artifact.description[language]}
+            </div>
           </div>
         </div>
 
@@ -164,16 +200,16 @@ export const CompletionScreen: React.FC = () => {
         {newlyUnlockedAchievements.length > 0 && (
           <div
             style={{
-              padding: '12px 14px',
+              padding: '10px 14px',
               borderRadius: '14px',
               background: 'rgba(229, 179, 82, 0.14)',
               border: '1px solid rgba(255, 209, 102, 0.45)',
             }}
           >
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#ffd166', marginBottom: '6px' }}>
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#ffd166', marginBottom: '5px' }}>
               ✦ {text.achievements} {text.unlockedAchievements}!
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
               {newlyUnlockedAchievements.map((id) => {
                 const ach = ACHIEVEMENTS.find((a) => a.id === id);
                 if (!ach) return null;
@@ -191,18 +227,18 @@ export const CompletionScreen: React.FC = () => {
         {/* Historical & Architectural Info Card */}
         <div
           className="glass-panel"
-          style={{ padding: '18px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+          style={{ padding: '15px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '9px' }}
         >
-          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#ffd166', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#ffd166', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             {text.historicalInsight}
           </div>
 
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '8px',
-              fontSize: '0.8rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+              gap: '6px',
+              fontSize: '0.78rem',
             }}
           >
             <div>
@@ -219,25 +255,15 @@ export const CompletionScreen: React.FC = () => {
             </div>
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: '#e6d3bd', lineHeight: 1.65 }}>
+          <p style={{ fontSize: '0.84rem', color: '#e6d3bd', lineHeight: 1.58 }}>
             {monument.history[language]}
           </p>
-
-          <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.83rem', color: '#d9c2a7' }}>
-            {monument.architecturalHighlights[language].map((h, i) => (
-              <li key={i}>{h}</li>
-            ))}
-          </ul>
         </div>
 
-        {/* Navigation Actions */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: 'auto' }}>
+        {/* Actions */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '9px', marginTop: 'auto' }}>
           {nextMonumentId && (
-            <button
-              className="btn-primary"
-              onClick={() => openMonument(nextMonumentId)}
-              style={{ flex: 1 }}
-            >
+            <button className="btn-primary" onClick={() => openMonument(nextMonumentId)} style={{ flex: 1 }}>
               <span>
                 {text.nextMonument}: {MONUMENTS[nextMonumentId].name[language]}
               </span>
@@ -245,7 +271,7 @@ export const CompletionScreen: React.FC = () => {
             </button>
           )}
           <button className="btn-secondary" onClick={() => setScreen('world')}>
-            {text.backToCity}
+            {language === 'en' ? 'Return to City' : 'शहरमा फर्कनुहोस्'}
           </button>
           <button className="btn-secondary" onClick={() => setScreen('gallery')}>
             <Landmark size={15} />

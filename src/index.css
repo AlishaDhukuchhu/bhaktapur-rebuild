@@ -360,7 +360,7 @@ body,
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  width: min(840px, calc(100vw - 16px));
+  width: min(980px, calc(100vw - 16px));
   pointer-events: none;
 }
 
@@ -554,5 +554,92 @@ body,
   .circle-wood-btn {
     width: 34px;
     height: 34px;
+  }
+}
+
+/* Reward Toasts & Level-Up Banner */
+@keyframes toastFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.96);
+  }
+}
+
+@keyframes levelBannerPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(16px);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.06) translateY(0);
+  }
+  28% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94);
+  }
+}
+
+.reward-toast-float {
+  animation: toastFloat 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.level-banner-pop {
+  animation: levelBannerPop 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Compact touch D-pad for mobile/tablet walking */
+.touch-dpad {
+  display: none;
+  position: fixed;
+  left: 12px;
+  bottom: max(78px, calc(70px + env(safe-area-inset-bottom)));
+  z-index: 28;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
+  gap: 4px;
+}
+
+.dpad-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid #d4a14a;
+  background: rgba(42, 24, 14, 0.85);
+  color: #fff5e1;
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+@media (max-width: 760px) {
+  .touch-dpad {
+    display: grid;
+  }
+  .elder-quest-card {
+    display: none;
   }
 }

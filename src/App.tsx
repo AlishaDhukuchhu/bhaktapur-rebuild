@@ -9,6 +9,9 @@ import { WorldHud } from './components/WorldHud';
 import { ReconstructionScreen } from './components/ReconstructionScreen';
 import { CompletionScreen } from './components/CompletionScreen';
 import { HeritageGallery } from './components/HeritageGallery';
+import { NpcDialogueModal } from './components/NpcDialogueModal';
+import { MiniGameModal } from './components/minigames/MiniGameModal';
+import { RewardToastLayer } from './components/RewardToastLayer';
 
 export const App: React.FC = () => {
   const screen = useGameStore((s) => s.screen);
@@ -34,6 +37,10 @@ export const App: React.FC = () => {
       {screen === 'reconstruct' && <ReconstructionScreen />}
       {screen === 'complete' && <CompletionScreen />}
       {screen === 'gallery' && <HeritageGallery />}
+
+      <NpcDialogueModal />
+      <MiniGameModal />
+      <RewardToastLayer />
     </main>
   );
 };

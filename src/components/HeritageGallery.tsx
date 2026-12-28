@@ -238,6 +238,25 @@ export const HeritageGallery: React.FC = () => {
               ))}
             </ul>
 
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '9px 12px',
+                borderRadius: '10px',
+                background: 'rgba(229, 179, 82, 0.12)',
+                border: '1px solid rgba(212, 161, 74, 0.35)',
+                fontSize: '0.8rem',
+              }}
+            >
+              <span style={{ fontSize: '1.4rem' }}>{monument.artifact.icon}</span>
+              <div>
+                <div style={{ fontWeight: 700, color: '#ffd166' }}>{monument.artifact.name[language]}</div>
+                <div style={{ fontSize: '0.74rem', color: '#d9c2a7' }}>{monument.artifact.description[language]}</div>
+              </div>
+            </div>
+
             {isUnlocked && (
               <button
                 className="btn-primary"

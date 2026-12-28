@@ -13,13 +13,13 @@ interface VillagerSpec {
   startOffset: number;
 }
 
-/** Walking Newari citizens spanning Wards 1–8 (Dudhpati -> Durbar -> Pottery -> Taumadhi -> Dattatreya -> Chyamasingh) */
+/** Walking Newari citizens spanning expanded Wards 1–8 */
 const VILLAGERS: VillagerSpec[] = [
   // Taumadhi Square walkers (Ward 5)
   {
     id: 1,
-    waypoints: [[-4, 2], [6, 2], [6, -7], [-4, -7]],
-    speed: 1.25,
+    waypoints: [[-8, 3.5], [10, 3.5], [10, -12], [-8, -12]],
+    speed: 1.4,
     shirtColor: '#c93b2b',
     pantsColor: '#f2ece1',
     hatColor: '#2d2520',
@@ -28,8 +28,8 @@ const VILLAGERS: VillagerSpec[] = [
   },
   {
     id: 2,
-    waypoints: [[-8, 3], [2, 5], [8, 1], [1, -4]],
-    speed: 1.05,
+    waypoints: [[-13, 5], [4, 8.5], [13, 2], [2, -7]],
+    speed: 1.15,
     shirtColor: '#e8dcc8',
     pantsColor: '#3a332e',
     hatColor: '#9e2a2b',
@@ -38,8 +38,8 @@ const VILLAGERS: VillagerSpec[] = [
   // Durbar Square walkers (Ward 3)
   {
     id: 3,
-    waypoints: [[-20, -2], [-10, -2], [-10, -10], [-20, -10]],
-    speed: 1.1,
+    waypoints: [[-33, -3.5], [-16, -3.5], [-16, -16], [-33, -16]],
+    speed: 1.25,
     shirtColor: '#2b5f8f',
     pantsColor: '#f0e6d6',
     hatColor: '#d9a441',
@@ -48,8 +48,8 @@ const VILLAGERS: VillagerSpec[] = [
   },
   {
     id: 4,
-    waypoints: [[-18, 2], [-11, 2], [-11, -5], [-18, -5]],
-    speed: 0.95,
+    waypoints: [[-30, 3.5], [-18, 3.5], [-18, -8], [-30, -8]],
+    speed: 1.05,
     shirtColor: '#b5442e',
     pantsColor: '#29211d',
     hatColor: '#e6d5b8',
@@ -58,8 +58,8 @@ const VILLAGERS: VillagerSpec[] = [
   // Dudhpati Pond promenade walkers (Ward 1)
   {
     id: 5,
-    waypoints: [[-30, 8], [-22, 8], [-22, 0], [-30, 0]],
-    speed: 0.9,
+    waypoints: [[-48, 16], [-35, 16], [-35, 3], [-48, 3]],
+    speed: 1.0,
     shirtColor: '#d97b29',
     pantsColor: '#3b2c24',
     hatColor: '#8c2323',
@@ -69,8 +69,8 @@ const VILLAGERS: VillagerSpec[] = [
   // Pottery Square walkers (Ward 4)
   {
     id: 6,
-    waypoints: [[-14, 12], [-5, 12], [-5, 6], [-14, 6]],
-    speed: 0.92,
+    waypoints: [[-22, 22], [-7, 22], [-7, 11], [-22, 11]],
+    speed: 1.05,
     shirtColor: '#f2e8d5',
     pantsColor: '#4f3b2f',
     hatColor: '#2f2926',
@@ -80,8 +80,8 @@ const VILLAGERS: VillagerSpec[] = [
   // Inacho & Dattatreya walkers (Wards 6 & 7)
   {
     id: 7,
-    waypoints: [[8, -4], [19, -4], [19, 3], [8, 3]],
-    speed: 1.15,
+    waypoints: [[14, -7], [32, -7], [32, 5], [14, 5]],
+    speed: 1.25,
     shirtColor: '#8f2d3b',
     pantsColor: '#ede2d0',
     hatColor: '#332924',
@@ -89,8 +89,8 @@ const VILLAGERS: VillagerSpec[] = [
   },
   {
     id: 8,
-    waypoints: [[14, 5], [24, 5], [24, -2], [14, -2]],
-    speed: 1.0,
+    waypoints: [[23, 8.5], [39, 8.5], [39, -3.5], [23, -3.5]],
+    speed: 1.1,
     shirtColor: '#356b52',
     pantsColor: '#ede4d5',
     hatColor: '#b83b2a',
@@ -100,8 +100,8 @@ const VILLAGERS: VillagerSpec[] = [
   // Chyamasingh riverside walkers (Ward 8)
   {
     id: 9,
-    waypoints: [[23, 8], [28, 2], [25, -4], [21, 3]],
-    speed: 0.95,
+    waypoints: [[37, 14], [46, 3], [42, -8], [35, 4]],
+    speed: 1.05,
     shirtColor: '#c95532',
     pantsColor: '#f5ebd6',
     hatColor: '#2b2420',
@@ -377,11 +377,11 @@ const CourtyardButterflies: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
   const seeds = useMemo(
     () => [
-      { cx: -14, cz: -3, r: 2.5, y: 2.5, sp: 1.0 },
-      { cx: 1, cz: -2, r: 2.8, y: 3.0, sp: 0.9 },
-      { cx: -9, cz: 9, r: 2.2, y: 2.2, sp: 1.25 },
-      { cx: 16, cz: 0, r: 2.5, y: 2.6, sp: 1.05 },
-      { cx: -24, cz: 4, r: 2.1, y: 2.4, sp: 1.15 },
+      { cx: -22, cz: -5, r: 3.8, y: 2.6, sp: 1.0 },
+      { cx: 3.5, cz: -3.5, r: 4.2, y: 3.1, sp: 0.9 },
+      { cx: -15, cz: 17, r: 3.4, y: 2.3, sp: 1.25 },
+      { cx: 29, cz: -1, r: 3.8, y: 2.7, sp: 1.05 },
+      { cx: -39, cz: 9, r: 3.2, y: 2.5, sp: 1.15 },
     ],
     []
   );
@@ -412,27 +412,54 @@ const CourtyardButterflies: React.FC = () => {
   );
 };
 
-/** Pecking courtyard pigeons */
+import { useGameStore } from '../store/gameStore';
+import { MONUMENT_ORDER } from '../data/monuments';
+
+/** Animated pecking & fluttering courtyard pigeons */
 const CourtyardPigeons: React.FC = () => {
+  const groupRef = useRef<THREE.Group>(null);
   const positions: [number, number, number][] = [
-    [-2.2, 0.08, 1.4],
-    [-1.8, 0.08, 1.7],
-    [-13.5, 0.08, -1.2],
-    [-12.9, 0.08, -0.8],
-    [13.5, 0.08, 1.5],
-    [14.0, 0.08, 1.8],
+    [-3.5, 0.08, 2.5],
+    [-2.8, 0.08, 3.1],
+    [-21.5, 0.08, -2.5],
+    [-20.6, 0.08, -1.8],
+    [22.5, 0.08, 2.5],
+    [23.3, 0.08, 3.2],
+    [-12.5, 0.08, 12.2],
+    [7.2, 0.08, 4.5],
+    [-36.5, 0.08, 2.2],
+    [35.5, 0.08, 1.8],
   ];
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((p, i) => {
+      const cycle = (t * 0.35 + i * 0.8) % 6;
+      if (cycle < 1.2) {
+        // Gentle celebratory flutter hop
+        const f = cycle / 1.2;
+        p.position.y = 0.08 + Math.sin(f * Math.PI) * 1.15;
+        p.rotation.y = i * 1.1 + f * Math.PI * 1.5;
+      } else {
+        // Pecking on ground
+        p.position.y = 0.08 + Math.abs(Math.sin(t * 6 + i)) * 0.04;
+        p.rotation.x = Math.sin(t * 5 + i) > 0.6 ? 0.32 : 0;
+      }
+    });
+  });
+
   return (
-    <group>
+    <group ref={groupRef}>
       {positions.map((pos, i) => (
         <group key={i} position={pos} rotation={[0, i * 1.1, 0]}>
           <mesh castShadow>
             <sphereGeometry args={[0.11, 8, 8]} />
-            <meshStandardMaterial color="#c7ccd1" roughness={0.85} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#cfd4da' : '#b8c0c8'} roughness={0.85} />
           </mesh>
           <mesh position={[0.09, 0.06, 0]}>
             <sphereGeometry args={[0.06, 8, 8]} />
-            <meshStandardMaterial color="#9aa3ab" roughness={0.85} />
+            <meshStandardMaterial color="#8f98a1" roughness={0.85} />
           </mesh>
         </group>
       ))}
@@ -440,23 +467,70 @@ const CourtyardPigeons: React.FC = () => {
   );
 };
 
+/** Festive citizens & drummers celebrating inside restored squares */
+const FESTIVE_VILLAGERS: VillagerSpec[] = [
+  {
+    id: 101,
+    waypoints: [[-8, -2.5], [2.5, -2.5], [2.5, 4.5], [-8, 4.5]],
+    speed: 1.5,
+    shirtColor: '#f59e0b',
+    pantsColor: '#fff3df',
+    hatColor: '#b91c1c',
+    startOffset: 0.2,
+  },
+  {
+    id: 102,
+    waypoints: [[5, 1], [15.0, 1], [15.0, -9.0], [5, -9.0]],
+    speed: 1.4,
+    shirtColor: '#e11d48',
+    pantsColor: '#f2ece1',
+    hatColor: '#ffd166',
+    startOffset: 0.55,
+  },
+  {
+    id: 103,
+    waypoints: [[-29, -5.5], [-16, -5.5], [-16, 2.5], [-29, 2.5]],
+    speed: 1.3,
+    shirtColor: '#7c3aed',
+    pantsColor: '#f5ebd6',
+    hatColor: '#e5b352',
+    startOffset: 0.35,
+  },
+  {
+    id: 104,
+    waypoints: [[22, -6], [36, -6], [36, 5], [22, 5]],
+    speed: 1.3,
+    shirtColor: '#16a34a',
+    pantsColor: '#fff5e1',
+    hatColor: '#b83b2a',
+    startOffset: 0.72,
+  },
+];
+
 export const NewariTownspeople: React.FC = () => {
+  const progress = useGameStore((s) => s.progress);
+  const completedCount = MONUMENT_ORDER.filter((id) => progress[id]?.completed).length;
+
   return (
     <group>
       {VILLAGERS.map((spec) => (
         <WalkingHuman key={spec.id} spec={spec} />
       ))}
+      {FESTIVE_VILLAGERS.slice(0, Math.min(FESTIVE_VILLAGERS.length, completedCount)).map((spec) => (
+        <WalkingHuman key={spec.id} spec={spec} />
+      ))}
       {/* Artisans actively restoring monuments & spinning pottery */}
-      <WorkingArtisan position={[-1.8, 0, -2.5]} rotationY={0.4} shirtColor="#c95532" />
-      <WorkingArtisan position={[5.6, 0, -1.2]} rotationY={-0.6} shirtColor="#3a6b4c" />
-      <WorkingArtisan position={[-13.5, 0, -5.8]} rotationY={0.2} shirtColor="#b5442e" />
-      <WorkingArtisan position={[16.5, 0, -2.2]} rotationY={-0.3} shirtColor="#2b5f8f" />
-      <WorkingPotter position={[-10.8, 0, 9.2]} />
-      <WorkingPotter position={[-7.6, 0, 9.8]} />
+      <WorkingArtisan position={[-3.0, 0, -5.0]} rotationY={0.4} shirtColor="#c95532" />
+      <WorkingArtisan position={[9.5, 0, -1.8]} rotationY={-0.6} shirtColor="#3a6b4c" />
+      <WorkingArtisan position={[-23.5, 0, -10.5]} rotationY={0.2} shirtColor="#b5442e" />
+      <WorkingArtisan position={[28.5, 0, -3.0]} rotationY={-0.3} shirtColor="#2b5f8f" />
+      <WorkingPotter position={[-17.2, 0, 17.5]} />
+      <WorkingPotter position={[-12.2, 0, 18.2]} />
       {/* Elders playing Bagh-Chal & children flying kites */}
-      <CourtyardGathering position={[2.8, 0, 4.6]} />
-      <KiteFlyingChild position={[-3.2, 0, 3.8]} />
-      <KiteFlyingChild position={[-15.2, 0, 1.8]} />
+      <CourtyardGathering position={[4.5, 0, 6.8]} />
+      <CourtyardGathering position={[-26.0, 0, 5.5]} />
+      <KiteFlyingChild position={[-5.0, 0, 6.2]} />
+      <KiteFlyingChild position={[-25.0, 0, -1.5]} />
       <CourtyardButterflies />
       <CourtyardPigeons />
     </group>

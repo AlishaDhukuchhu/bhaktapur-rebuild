@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
-import { MonumentConfig, MonumentPart } from '../types/game';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { MonumentConfig, MonumentPart, PartRotation, RestorationStageNum } from '../types/game';
 import { getIsometricPlazaTextures, loadIsometricSprite } from './isometricSprites';
+import { RestorationWorkshopEnv } from './RestorationWorkshopEnv';
+import { InteractivePuzzleStage } from './InteractivePuzzleStage';
+import { NewariLightingEnv } from './NewariLightingEnv';
 
-/** Maps each MonumentId to its hand-painted studio isometric illustration */
 const MONUMENT_SPRITES: Record<string, string> = {
   nyatapola: './sprites/nyatapola.jpg',
   bhairavnath: './sprites/bhairavnath.jpg',
@@ -31,52 +34,25 @@ function buildLayerSlices(parts: MonumentPart[], totalHeight: number): LayerSlic
     const vMin = idx / count;
     const vMax = (idx + 1) / count;
     const bandHeight = totalHeight / count;
-    const yCenter = -totalHeight / 2 + bandHeight * (idx + 0.5) + totalHeight / 2 + 0.15;
-    return {
-      part,
-      vMin,
-      vMax,
-      yCenter,
-      bandHeight,
-      zOffset: idx * 0.012,
-    };
+    const yCenter = bandHeight * (idx + 0.5) + 0.15;
+    return { part, vMin, vMax, yCenter, bandHeight, zOffset: idx * 0.012 };
   });
 }
 
-/** Single architectural horizontal band sliced cleanly from the hand-painted monument artwork */
 const ArchitecturalBand: React.FC<{
   texture: THREE.CanvasTexture;
   slice: LayerSlice;
   planeWidth: number;
   isPlaced: boolean;
-  isHighlighted: boolean;
   isHinted: boolean;
   isWrongFlash: boolean;
-  isClickable: boolean;
   mode: 'build' | 'before' | 'after';
   onSelectSlot?: (slotId: string) => void;
-  onHoverSlot?: (slotId: string | null) => void;
-}> = ({
-  texture,
-  slice,
-  planeWidth,
-  isPlaced,
-  isHighlighted,
-  isHinted,
-  isWrongFlash,
-  isClickable,
-  mode,
-  onSelectSlot,
-  onHoverSlot,
-}) => {
+}> = ({ texture, slice, planeWidth, isPlaced, isHinted, isWrongFlash, mode, onSelectSlot }) => {
   const meshRef = useRef<THREE.Mesh>(null);
-  const animRef = useRef(isPlaced && mode === 'build' ? 0.05 : 1);
-
-  // Create UV-mapped PlaneGeometry cropped strictly to [vMin, vMax] of the monument artwork
   const geometry = useMemo(() => {
     const geo = new THREE.PlaneGeometry(planeWidth, slice.bandHeight);
     const uv = geo.attributes.uv;
-    // PlaneGeometry default UVs: top-left (0,1), top-right (1,1), bottom-left (0,0), bottom-right (1,0)
     uv.setXY(0, 0, slice.vMax);
     uv.setXY(1, 1, slice.vMax);
     uv.setXY(2, 0, slice.vMin);
@@ -85,71 +61,11 @@ const ArchitecturalBand: React.FC<{
     return geo;
   }, [planeWidth, slice.bandHeight, slice.vMin, slice.vMax]);
 
-  const borderGeo = useMemo(() => {
-    const box = new THREE.BoxGeometry(planeWidth * 0.72, slice.bandHeight * 0.88, 0.08);
-    return new THREE.EdgesGeometry(box);
-  }, [planeWidth, slice.bandHeight]);
-
-  useEffect(() => {
-    if (isPlaced && mode === 'build') {
-      animRef.current = 0.05;
-    }
-  }, [isPlaced, mode]);
-
-  useFrame(({ clock }, delta) => {
-    if (!meshRef.current) return;
-    if (isPlaced) {
-      if (animRef.current < 1) {
-        animRef.current = Math.min(1, animRef.current + delta * 3.4);
-        const t = animRef.current;
-        const ease = 1 - Math.pow(1 - t, 3);
-        const bounce = 1 + Math.sin(t * Math.PI) * 0.07;
-        meshRef.current.scale.set(bounce, ease * bounce, 1);
-        meshRef.current.position.y = slice.yCenter + (1 - ease) * 0.65;
-      } else {
-        meshRef.current.scale.set(1, 1, 1);
-        meshRef.current.position.y = slice.yCenter;
-      }
-    } else {
-      const pulse = 1 + Math.sin(clock.getElapsedTime() * (isHinted ? 6 : 2.8)) * 0.015;
-      meshRef.current.scale.set(pulse, pulse, 1);
-      meshRef.current.position.y = slice.yCenter;
-    }
-  });
-
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (isPlaced || mode !== 'build') return;
     e.stopPropagation();
     onSelectSlot?.(slice.part.id);
   };
-
-  // Visual style per state:
-  // - Placed / After: Full vibrant hand-painted artwork
-  // - Before: Weathered sepia faded ghost
-  // - Unplaced slot in Build mode: Translucent golden blueprint + crisp pulsing architectural outline
-  const tintColor = isPlaced
-    ? '#ffffff'
-    : mode === 'before'
-    ? '#7a6957'
-    : isWrongFlash
-    ? '#ff7878'
-    : isHinted
-    ? '#ffe082'
-    : isHighlighted
-    ? '#ffd166'
-    : '#c9a675';
-
-  const opacity = isPlaced
-    ? 1
-    : mode === 'before'
-    ? 0.42
-    : isWrongFlash
-    ? 0.68
-    : isHinted
-    ? 0.58
-    : isHighlighted
-    ? 0.52
-    : 0.28;
 
   return (
     <group>
@@ -157,209 +73,145 @@ const ArchitecturalBand: React.FC<{
         ref={meshRef}
         geometry={geometry}
         position={[0, slice.yCenter, slice.zOffset]}
-        userData={!isPlaced && mode === 'build' ? { slotId: slice.part.id } : undefined}
         onClick={handleClick}
-        onPointerOver={(e) => {
-          if (isPlaced || mode !== 'build') return;
-          e.stopPropagation();
-          onHoverSlot?.(slice.part.id);
-          if (isClickable) document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          if (isPlaced || mode !== 'build') return;
-          onHoverSlot?.(null);
-          document.body.style.cursor = 'auto';
-        }}
       >
         <meshBasicMaterial
           map={texture}
-          color={tintColor}
+          color={
+            isPlaced
+              ? '#ffffff'
+              : mode === 'before'
+              ? '#7a6957'
+              : isWrongFlash
+              ? '#ff7878'
+              : isHinted
+              ? '#ffe082'
+              : '#c9a675'
+          }
           transparent
-          opacity={opacity}
+          opacity={isPlaced ? 1 : mode === 'before' ? 0.42 : 0.34}
           alphaTest={0.04}
           side={THREE.DoubleSide}
           depthWrite={isPlaced}
         />
       </mesh>
-
-      {/* Glowing golden architectural blueprint frame + subtle tier badge for unplaced slots */}
       {!isPlaced && mode === 'build' && (
-        <>
-          <lineSegments
-            geometry={borderGeo}
-            position={[0, slice.yCenter, slice.zOffset + 0.06]}
+        <Html position={[planeWidth * 0.38, slice.yCenter, slice.zOffset + 0.08]} center>
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectSlot?.(slice.part.id);
+            }}
+            style={{
+              width: '22px',
+              height: '22px',
+              borderRadius: '50%',
+              background: isHinted ? '#f59e0b' : 'rgba(54, 31, 19, 0.9)',
+              border: '1.5px solid #ffd166',
+              color: '#fff8e7',
+              fontSize: '10px',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
           >
-            <lineBasicMaterial
-              color={isWrongFlash ? '#ff5252' : isHinted || isHighlighted ? '#ffe082' : '#d4a14a'}
-              transparent
-              opacity={isHinted || isHighlighted || isWrongFlash ? 0.95 : 0.5}
-            />
-          </lineSegments>
-          <Html
-            position={[planeWidth * 0.38, slice.yCenter, slice.zOffset + 0.08]}
-            center
-            zIndexRange={[10, 0]}
-          >
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectSlot?.(slice.part.id);
-              }}
-              style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                background: isWrongFlash
-                  ? '#dc2626'
-                  : isHinted || isHighlighted
-                  ? '#f59e0b'
-                  : 'rgba(54, 31, 19, 0.88)',
-                border: '1.5px solid #ffd166',
-                color: '#fff8e7',
-                fontSize: '11px',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 3px 10px rgba(0,0,0,0.4)',
-              }}
-              title={slice.part.name.en}
-            >
-              {slice.part.order}
-            </div>
-          </Html>
-        </>
+            {slice.part.order}
+          </div>
+        </Html>
       )}
     </group>
   );
 };
 
-/** Bamboo scaffolding frame around damaged/uncompleted monuments */
-const RestorationScaffolding: React.FC<{ width: number; height: number }> = ({ width, height }) => {
-  const hw = width * 0.36;
-  const rungs = [height * 0.22, height * 0.48, height * 0.74];
+/** Continuous golden sparkles rising around the completed monument */
+const RevealSparkles: React.FC<{ active: boolean }> = ({ active }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: 28 }).map((_, i) => ({
+        angle: (i / 28) * Math.PI * 2,
+        radius: 2.5 + (i % 4) * 1.1,
+        speed: 0.55 + (i % 5) * 0.14,
+        yOffset: (i % 6) * 1.25,
+      })),
+    []
+  );
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((child, i) => {
+      const s = seeds[i];
+      const a = s.angle + t * s.speed;
+      const y = (s.yOffset + t * 1.55) % 8.4;
+      child.position.set(Math.cos(a) * s.radius, y, Math.sin(a) * s.radius);
+      child.rotation.set(t * 2, t * 1.5, 0);
+    });
+  });
+
+  if (!active) return null;
   return (
-    <group position={[0, 0.15, 0.22]}>
-      {[-hw, hw].map((x, i) => (
-        <mesh key={i} position={[x, height * 0.46, 0]}>
-          <cylinderGeometry args={[0.045, 0.055, height * 0.92, 6]} />
-          <meshStandardMaterial color="#c49b59" roughness={0.85} />
-        </mesh>
-      ))}
-      {rungs.map((y, i) => (
-        <mesh key={i} position={[0, y, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.035, 0.035, hw * 2.15, 6]} />
-          <meshStandardMaterial color="#b58c4b" roughness={0.85} />
+    <group ref={groupRef}>
+      {seeds.map((_, i) => (
+        <mesh key={i}>
+          <octahedronGeometry args={[0.13, 0]} />
+          <meshStandardMaterial color="#ffd166" emissive="#ffb703" emissiveIntensity={1.6} />
         </mesh>
       ))}
     </group>
   );
-};
-
-interface DragDropRaycasterProps {
-  draggingPartId: string | null;
-  onHoverSlot: (slotId: string | null) => void;
-  onDropOnSlot: (partId: string, slotId: string) => void;
-  onCancelDrag: () => void;
-}
-
-const DragDropRaycaster: React.FC<DragDropRaycasterProps> = ({
-  draggingPartId,
-  onHoverSlot,
-  onDropOnSlot,
-  onCancelDrag,
-}) => {
-  const { camera, scene, gl } = useThree();
-  const raycaster = useMemo(() => new THREE.Raycaster(), []);
-  const pointer = useMemo(() => new THREE.Vector2(), []);
-  const hoveredRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!draggingPartId) {
-      hoveredRef.current = null;
-      return;
-    }
-
-    const pickSlot = (clientX: number, clientY: number): string | null => {
-      const rect = gl.domElement.getBoundingClientRect();
-      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
-        return null;
-      }
-      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(scene.children, true);
-      for (const hit of hits) {
-        const slotId = hit.object.userData?.slotId as string | undefined;
-        if (slotId) return slotId;
-      }
-      return null;
-    };
-
-    const handleMove = (e: PointerEvent) => {
-      const slot = pickSlot(e.clientX, e.clientY);
-      if (slot !== hoveredRef.current) {
-        hoveredRef.current = slot;
-        onHoverSlot(slot);
-      }
-    };
-
-    const handleUp = (e: PointerEvent) => {
-      const slot = pickSlot(e.clientX, e.clientY);
-      if (slot) {
-        onDropOnSlot(draggingPartId, slot);
-      } else {
-        onCancelDrag();
-      }
-      hoveredRef.current = null;
-      onHoverSlot(null);
-    };
-
-    window.addEventListener('pointermove', handleMove);
-    window.addEventListener('pointerup', handleUp);
-    return () => {
-      window.removeEventListener('pointermove', handleMove);
-      window.removeEventListener('pointerup', handleUp);
-    };
-  }, [draggingPartId, camera, scene, gl, raycaster, pointer, onHoverSlot, onDropOnSlot, onCancelDrag]);
-
-  return null;
 };
 
 interface ReconstructionStageProps {
   monument: MonumentConfig;
   placedPartIds: string[];
   mode: 'build' | 'before' | 'after';
+  renderMode?: '3d' | 'art';
+  activeStage?: RestorationStageNum;
+  partRotation?: PartRotation;
+  cinematicReveal?: boolean;
   selectedPartId?: string | null;
   draggingPartId?: string | null;
   hoveredSlotId?: string | null;
   hintPartId?: string | null;
   wrongSlotId?: string | null;
+  inspectedIds?: string[];
+  lastSnapBurst?: { pos: [number, number, number]; seq: number } | null;
   autoRotate?: boolean;
+  onSelectPart?: (partId: string) => void;
   onSelectSlot?: (slotId: string) => void;
   onHoverSlot?: (slotId: string | null) => void;
   onDropOnSlot?: (partId: string, slotId: string) => void;
   onCancelDrag?: () => void;
+  onInspectHotspot?: (hotspotId: string) => void;
+  onDirectSnap?: (partId: string) => void;
 }
 
 const StageContent: React.FC<ReconstructionStageProps> = ({
   monument,
   placedPartIds,
   mode,
-  selectedPartId,
-  draggingPartId,
-  hoveredSlotId,
-  hintPartId,
-  wrongSlotId,
+  renderMode = '3d',
+  activeStage = 2,
+  partRotation = 0,
+  cinematicReveal = false,
+  selectedPartId = null,
+  hintPartId = null,
+  wrongSlotId = null,
+  inspectedIds = [],
+  lastSnapBurst = null,
   autoRotate = false,
+  onSelectPart,
   onSelectSlot,
-  onHoverSlot,
-  onDropOnSlot,
-  onCancelDrag,
+  onInspectHotspot,
+  onDirectSnap,
 }) => {
   const plazaTextures = useMemo(() => getIsometricPlazaTextures(), []);
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [spriteTex, setSpriteTex] = useState<THREE.CanvasTexture | null>(null);
+  const [dragging3D, setDragging3D] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -377,97 +229,108 @@ const StageContent: React.FC<ReconstructionStageProps> = ({
   const totalHeight = 6.2;
   const planeWidth = 7.4;
   const slices = useMemo(() => buildLayerSlices(monument.parts, totalHeight), [monument.parts]);
-
   const effectivePlaced = useMemo(() => {
-    if (mode === 'after') return monument.parts.map((p) => p.id);
+    if (mode === 'after' || cinematicReveal) return monument.parts.map((p) => p.id);
     if (mode === 'before') return [];
     return placedPartIds;
-  }, [mode, monument.parts, placedPartIds]);
+  }, [mode, cinematicReveal, monument.parts, placedPartIds]);
 
   const isFullyRestored = effectivePlaced.length >= monument.parts.length;
-  const activePart = draggingPartId || selectedPartId;
+  const is3D = renderMode === '3d';
 
   return (
     <>
-      {/* Warm golden sunlit parchment-sky atmosphere */}
-      <color attach="background" args={['#e8d9bc']} />
-      <fog attach="fog" args={['#e8d9bc', 18, 42]} />
-
-      <hemisphereLight args={['#fff9eb', '#8c6947', 1.2]} />
-      <directionalLight position={[10, 18, 12]} intensity={1.3} color="#fff0d1" />
-
-      {/* Hand-painted Bhaktapur Stone Courtyard Floor & Mandala */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <circleGeometry args={[18, 48]} />
-        <meshStandardMaterial map={plazaTextures.stoneTiles} roughness={0.9} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <planeGeometry args={[6.4, 6.4]} />
-        <meshBasicMaterial map={plazaTextures.mandalaInlay} transparent opacity={0.65} />
-      </mesh>
-
-      {/* Layered Hand-Painted Isometric Monument */}
-      {spriteTex && (
-        <group position={[0, 0.05, 0]}>
-          {slices.map((slice) => {
-            const isPlaced = effectivePlaced.includes(slice.part.id);
-            return (
-              <ArchitecturalBand
-                key={slice.part.id}
-                texture={spriteTex}
-                slice={slice}
-                planeWidth={planeWidth}
-                isPlaced={isPlaced}
-                isHighlighted={hoveredSlotId === slice.part.id}
-                isHinted={hintPartId === slice.part.id}
-                isWrongFlash={wrongSlotId === slice.part.id}
-                isClickable={!!activePart}
-                mode={mode}
-                onSelectSlot={onSelectSlot}
-                onHoverSlot={onHoverSlot}
-              />
-            );
-          })}
-
-          {/* Show bamboo restoration scaffolding until fully restored */}
-          {!isFullyRestored && <RestorationScaffolding width={planeWidth} height={totalHeight} />}
-        </group>
+      {is3D ? (
+        <>
+          <NewariLightingEnv />
+          <RestorationWorkshopEnv
+            isRestored={isFullyRestored && mode === 'after'}
+            cinematicReveal={cinematicReveal}
+          />
+          <InteractivePuzzleStage
+            monument={monument}
+            placedPartIds={placedPartIds}
+            activeStage={activeStage}
+            mode={mode}
+            cinematicReveal={cinematicReveal}
+            selectedPartId={selectedPartId}
+            hintPartId={hintPartId}
+            wrongSlotId={wrongSlotId}
+            partRotation={partRotation}
+            inspectedIds={inspectedIds}
+            lastSnapBurst={lastSnapBurst}
+            onSelectPart={(id) => onSelectPart?.(id)}
+            onSelectSlot={(id) => onSelectSlot?.(id)}
+            onInspectHotspot={(hid) => onInspectHotspot?.(hid)}
+            onDragChange={setDragging3D}
+            onDirectSnap={(id) => onDirectSnap?.(id)}
+          />
+        </>
+      ) : (
+        <>
+          <color attach="background" args={['#d8b68c']} />
+          <fog attach="fog" args={['#d8b68c', 18, 42]} />
+          <hemisphereLight args={['#fff6d6', '#7a4d2f', 1.2]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+            <circleGeometry args={[18, 48]} />
+            <meshStandardMaterial map={plazaTextures.brickWalkway} roughness={0.9} />
+          </mesh>
+          {spriteTex && (
+            <group position={[0, 0.05, 0]}>
+              {slices.map((slice) => (
+                <ArchitecturalBand
+                  key={slice.part.id}
+                  texture={spriteTex}
+                  slice={slice}
+                  planeWidth={planeWidth}
+                  isPlaced={effectivePlaced.includes(slice.part.id)}
+                  isHinted={hintPartId === slice.part.id}
+                  isWrongFlash={wrongSlotId === slice.part.id}
+                  mode={cinematicReveal ? 'after' : mode}
+                  onSelectSlot={onSelectSlot}
+                />
+              ))}
+            </group>
+          )}
+        </>
       )}
 
-      {mode === 'build' && onHoverSlot && onDropOnSlot && onCancelDrag && (
-        <DragDropRaycaster
-          draggingPartId={draggingPartId ?? null}
-          onHoverSlot={onHoverSlot}
-          onDropOnSlot={onDropOnSlot}
-          onCancelDrag={onCancelDrag}
-        />
-      )}
+      <RevealSparkles active={cinematicReveal || (isFullyRestored && mode === 'after')} />
 
       <OrbitControls
-        enabled={!draggingPartId}
+        ref={controlsRef}
+        enabled={!dragging3D}
         enablePan={true}
-        autoRotate={autoRotate}
-        autoRotateSpeed={0.8}
-        minDistance={6.2}
-        maxDistance={15}
-        minAzimuthAngle={-0.55}
-        maxAzimuthAngle={0.55}
-        minPolarAngle={0.85}
+        autoRotate={autoRotate || cinematicReveal}
+        autoRotateSpeed={cinematicReveal ? 2.8 : 0.85}
+        minDistance={is3D ? 5.8 : 6.2}
+        maxDistance={is3D ? 22 : 16}
+        minAzimuthAngle={is3D ? -Infinity : -0.55}
+        maxAzimuthAngle={is3D ? Infinity : 0.55}
+        minPolarAngle={0.35}
         maxPolarAngle={1.48}
-        target={[0, 3.1, 0]}
+        target={is3D ? monument.cameraTarget : [0, 3.1, 0]}
       />
     </>
   );
 };
 
 export const ReconstructionStage: React.FC<ReconstructionStageProps> = (props) => {
+  const is3D = (props.renderMode ?? '3d') === '3d';
+  const camPos = is3D ? props.monument.cameraPosition : ([0, 3.8, 9.6] as [number, number, number]);
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Canvas
-        key={props.monument.id}
-        camera={{ position: [0, 3.8, 9.6], fov: 42 }}
+        key={`${props.monument.id}_${is3D ? '3d' : 'art'}`}
+        shadows
+        camera={{ position: camPos, fov: 44 }}
         dpr={[1, 2]}
-        gl={{ antialias: true, toneMappingExposure: 1.04 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
       >
         <StageContent {...props} />
       </Canvas>
